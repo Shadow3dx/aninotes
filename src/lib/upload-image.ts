@@ -1,8 +1,8 @@
 const MAX_GIF_BYTES = 4_000_000;
-const DIRECT_PASSTHROUGH_BYTES = 1_200_000;
+const DIRECT_PASSTHROUGH_BYTES = 500_000;
 const MAX_UPLOAD_BYTES = 4_000_000;
-const TARGET_COMPRESSED_BYTES = 3_500_000;
-const MAX_DIMENSION = 1920;
+const TARGET_COMPRESSED_BYTES = 1_500_000;
+const MAX_DIMENSION = 1600;
 
 const PASSTHROUGH_MIME_TYPES = new Set([
   "image/jpeg",
@@ -55,7 +55,7 @@ function replaceExtension(filename: string, ext: string): string {
 }
 
 async function prepareImageForUpload(file: File): Promise<File> {
-  if (!file.type.startsWith("image/")) {
+  if (file.type && !file.type.startsWith("image/")) {
     throw new Error("Please select an image file.");
   }
 
@@ -110,9 +110,9 @@ async function prepareImageForUpload(file: File): Promise<File> {
   }
 
   if (!outputBlob) {
-    let jpegBlob = await canvasToBlob(canvas, "image/jpeg", 0.85);
+    let jpegBlob = await canvasToBlob(canvas, "image/jpeg", 0.82);
     if (jpegBlob.size > TARGET_COMPRESSED_BYTES) {
-      jpegBlob = await canvasToBlob(canvas, "image/jpeg", 0.72);
+      jpegBlob = await canvasToBlob(canvas, "image/jpeg", 0.68);
     }
     outputBlob = jpegBlob;
     outputType = "image/jpeg";

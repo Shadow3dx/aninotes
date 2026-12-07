@@ -1,17 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth-helpers";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  saveUploadedImage,
+} from "@/lib/uploaded-images";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 const MAX_UPLOAD_BYTES = 4_200_000;
-
-const ALLOWED_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-};
 
 async function uploadToImgur(
   bytes: ArrayBuffer,
@@ -29,7 +26,7 @@ async function uploadToImgur(
       Authorization: `Client-ID ${clientId}`,
     },
     body,
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(10_000),
   });
 
   const json = (await res.json().catch(() => null)) as {
@@ -50,35 +47,33 @@ async function uploadToImgur(
   return normalized;
 }
 
-async function uploadToCatbox(
-  bytes: ArrayBuffer,
-  mimeType: string,
-  filename: string
-): Promise<string> {
-  const body = new FormData();
-  body.append("reqtype", "fileupload");
-  body.append("fileToUpload", new Blob([bytes], { type: mimeType }), filename);
-
-  const res = await fetch("https://catbox.moe/user/api.php", {
-    method: "POST",
-    headers: {
-      "User-Agent": "AniNotes/1.0",
-    },
-    body,
-    signal: AbortSignal.timeout(25_000),
-  });
-
-  const text = (await res.text()).trim();
-  if (!res.ok || !text.startsWith("https://files.catbox.moe/")) {
-    throw new Error(`Catbox upload failed (${res.status}): ${text.slice(0, 120)}`);
+function getPublicOrigin(request: Request): string {
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  if (forwardedHost) {
+    const forwardedProto =
+      request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+      "https";
+    return `${forwardedProto}://${forwardedHost}`;
   }
 
-  return text;
+  const host = request.headers.get("host")?.trim();
+  if (host) {
+    const isLocal =
+      host.startsWith("localhost") || host.startsWith("127.0.0.1");
+    return `${isLocal ? "http" : "https"}://${host}`;
+  }
+
+  return new URL(request.url).origin;
 }
 
 export async function POST(request: Request) {
+  let sessionUserId: string | null = null;
   try {
-    await requireRole(["ADMIN", "EDITOR"]);
+    const { session } = await requireRole(["ADMIN", "EDITOR"]);
+    sessionUserId = session.user.id ?? null;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unauthorized";
     const status = msg === "Forbidden" ? 403 : 401;
@@ -103,7 +98,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const ext = ALLOWED_TYPES[file.type];
+  const ext = ALLOWED_IMAGE_MIME_TYPES[file.type];
   if (!ext) {
     return NextResponse.json(
       { error: "Unsupported image format. Use JPG, PNG, WebP, or GIF." },
@@ -132,18 +127,23 @@ export async function POST(request: Request) {
       const url = await uploadToImgur(bytes, file.type, filename, imgurClientId);
       return NextResponse.json({ url, provider: "imgur" });
     } catch (err) {
-      console.warn("Imgur upload failed, falling back to Catbox:", err);
+      console.warn("Imgur upload failed, falling back to built-in storage:", err);
     }
   }
 
   try {
-    const url = await uploadToCatbox(bytes, file.type, filename);
-    return NextResponse.json({ url, provider: "catbox" });
+    const id = await saveUploadedImage(
+      Buffer.from(bytes),
+      file.type,
+      sessionUserId
+    );
+    const url = `${getPublicOrigin(request)}/api/images/${id}`;
+    return NextResponse.json({ url, provider: "aninotes" });
   } catch (err) {
-    console.error("Anonymous image upload failed:", err);
+    console.error("Built-in image upload failed:", err);
     return NextResponse.json(
       { error: "Image upload failed. Please try again or paste an image URL." },
-      { status: 502 }
+      { status: 500 }
     );
   }
 }
