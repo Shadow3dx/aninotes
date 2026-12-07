@@ -1,17 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { ThumbsUp, Heart, Lightbulb, Laugh } from "lucide-react";
+import { Flame, Heart, Lightbulb, Laugh } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toggleReaction } from "@/actions/reactions";
 import { cn } from "@/lib/utils";
 
 const REACTIONS = [
-  { type: "LIKE", icon: ThumbsUp, label: "Like" },
-  { type: "LOVE", icon: Heart, label: "Love" },
-  { type: "INSIGHTFUL", icon: Lightbulb, label: "Insightful" },
-  { type: "FUNNY", icon: Laugh, label: "Funny" },
+  { type: "LIKE", icon: Flame, label: "Hype" },
+  { type: "LOVE", icon: Heart, label: "Heart" },
+  { type: "INSIGHTFUL", icon: Lightbulb, label: "Big Brain" },
+  { type: "FUNNY", icon: Laugh, label: "Comedy" },
 ] as const;
 
 interface ReactionBarProps {
@@ -27,6 +28,7 @@ export function ReactionBar({
   initialUserReactions,
   isLoggedIn,
 }: ReactionBarProps) {
+  const shouldReduceMotion = useReducedMotion();
   const [counts, setCounts] = useState(initialCounts);
   const [userReactions, setUserReactions] = useState(initialUserReactions);
   const [loading, setLoading] = useState<string | null>(null);
@@ -38,10 +40,13 @@ export function ReactionBar({
     }
     setLoading(type);
     try {
-      const result = await toggleReaction(postId, type as "LIKE" | "LOVE" | "INSIGHTFUL" | "FUNNY");
+      const result = await toggleReaction(
+        postId,
+        type as "LIKE" | "LOVE" | "INSIGHTFUL" | "FUNNY"
+      );
       setCounts((prev) => ({
         ...prev,
-        [type]: (prev[type] ?? 0) + (result.added ? 1 : -1),
+        [type]: Math.max(0, (prev[type] ?? 0) + (result.added ? 1 : -1)),
       }));
       setUserReactions((prev) =>
         result.added ? [...prev, type] : prev.filter((r) => r !== type)
@@ -60,21 +65,31 @@ export function ReactionBar({
         const active = userReactions.includes(type);
 
         return (
-          <Button
+          <motion.div
             key={type}
-            variant="outline"
-            size="sm"
-            className={cn(
-              "gap-1.5 transition-colors",
-              active && "border-primary bg-primary/10 text-primary hover:bg-primary/20"
-            )}
-            onClick={() => handleReaction(type)}
-            disabled={loading === type}
-            title={label}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
           >
-            <Icon className="h-3.5 w-3.5" />
-            {count > 0 && <span className="text-xs font-medium">{count}</span>}
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn(
+                "gap-1.5 rounded-lg transition-colors",
+                active &&
+                  "border-primary bg-primary/10 text-primary hover:bg-primary/20"
+              )}
+              onClick={() => handleReaction(type)}
+              disabled={loading === type}
+              title={label}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span className="hidden text-xs font-medium sm:inline">{label}</span>
+              {count > 0 && (
+                <span className="font-mono text-xs font-bold tabular-nums">
+                  {count}
+                </span>
+              )}
+            </Button>
+          </motion.div>
         );
       })}
     </div>

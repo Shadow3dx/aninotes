@@ -11,11 +11,21 @@ import { slugifyHeading } from "@/lib/markdown";
 
 const sanitizeSchema = {
   ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames || []), "img", "div"],
+  tagNames: [
+    ...(defaultSchema.tagNames || []),
+    "img",
+    "div",
+    "details",
+    "summary",
+    "figure",
+    "figcaption",
+  ],
   attributes: {
     ...defaultSchema.attributes,
     img: ["src", "alt", "width", "height"],
     div: [],
+    details: ["open"],
+    summary: [],
   },
 };
 
@@ -67,7 +77,7 @@ const components: Components = {
 
 export function PostContent({ content }: PostContentProps) {
   return (
-    <div className="prose prose-neutral dark:prose-invert max-w-none prose-headings:scroll-mt-20 prose-headings:font-bold prose-a:text-primary prose-blockquote:border-primary/50 prose-code:text-primary">
+    <div className="prose prose-neutral dark:prose-invert max-w-[68ch] prose-headings:scroll-mt-20 prose-headings:font-display prose-headings:font-bold prose-a:text-primary prose-blockquote:rounded-r-lg prose-blockquote:border-primary/60 prose-blockquote:bg-muted/40 prose-blockquote:py-1 prose-blockquote:pr-4 prose-code:text-primary">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema], rehypeHighlight]}

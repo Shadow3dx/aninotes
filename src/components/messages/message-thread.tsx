@@ -89,16 +89,16 @@ export function MessageThread({
     return () => clearInterval(interval);
   }, [fetchNewMessages]);
 
-  // Group messages by date
-  let lastDate = "";
-
   return (
     <div className="flex h-full flex-col">
       <div ref={containerRef} className="flex-1 overflow-y-auto p-4 space-y-2">
-        {messages.map((msg) => {
+        {messages.map((msg, index) => {
           const msgDate = new Date(msg.createdAt).toLocaleDateString();
-          const showDate = msgDate !== lastDate;
-          lastDate = msgDate;
+          const prevDate =
+            index > 0
+              ? new Date(messages[index - 1].createdAt).toLocaleDateString()
+              : "";
+          const showDate = msgDate !== prevDate;
 
           return (
             <div key={msg.id}>

@@ -2,11 +2,16 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const statusColors: Record<string, string> = {
-  WATCHING: "bg-green-500/15 text-green-500 border-green-500/30",
-  READING: "bg-green-500/15 text-green-500 border-green-500/30",
-  COMPLETED: "bg-blue-500/15 text-blue-500 border-blue-500/30",
-  ON_HOLD: "bg-yellow-500/15 text-yellow-500 border-yellow-500/30",
-  DROPPED: "bg-red-500/15 text-red-500 border-red-500/30",
+  WATCHING:
+    "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/35",
+  READING:
+    "bg-manga-indigo/15 text-manga-indigo border-manga-indigo/35",
+  COMPLETED:
+    "bg-anime-sky/15 text-anime-sky border-anime-sky/35",
+  ON_HOLD:
+    "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35",
+  DROPPED:
+    "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/35",
   PLAN_TO_WATCH: "bg-muted text-muted-foreground border-border",
   PLAN_TO_READ: "bg-muted text-muted-foreground border-border",
 };
@@ -31,7 +36,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
     <Badge
       variant="outline"
       className={cn(
-        "text-xs font-medium",
+        "text-[11px] font-semibold",
         statusColors[status] || "",
         className
       )}

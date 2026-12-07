@@ -16,6 +16,7 @@ export interface CommentData {
   authorName: string;
   authorImage?: string | null;
   username?: string | null;
+  isPostAuthor?: boolean;
   canDelete?: boolean;
   createdAt: string;
   replies: CommentData[];
@@ -68,6 +69,11 @@ export function CommentItem({
           ) : (
             <span className="text-sm font-medium">{comment.authorName}</span>
           )}
+          {comment.isPostAuthor && (
+            <span className="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-primary">
+              Author
+            </span>
+          )}
           <span className="text-xs text-muted-foreground">
             {formatDistanceToNow(new Date(comment.createdAt), {
               addSuffix: true,
@@ -95,7 +101,7 @@ export function CommentItem({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 text-xs text-destructive opacity-0 group-hover:opacity-100 focus:opacity-100"
+              className="h-7 text-xs text-destructive opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
               onClick={handleDelete}
               disabled={deleting}
             >

@@ -17,9 +17,23 @@ export function MotionWrapper({
   delay,
 }: MotionWrapperProps) {
   const shouldReduceMotion = useReducedMotion();
-  const activeVariants = shouldReduceMotion
+  const baseVariants = shouldReduceMotion
     ? getReducedMotionVariants(variants)
     : variants;
+
+  const activeVariants: Variants =
+    delay && !shouldReduceMotion && typeof baseVariants.visible === "object"
+      ? {
+          ...baseVariants,
+          visible: {
+            ...baseVariants.visible,
+            transition: {
+              ...((baseVariants.visible as { transition?: object }).transition ?? {}),
+              delay,
+            },
+          },
+        }
+      : baseVariants;
 
   return (
     <motion.div
@@ -27,7 +41,6 @@ export function MotionWrapper({
       initial="hidden"
       animate="visible"
       className={className}
-      transition={delay ? { delay } : undefined}
     >
       {children}
     </motion.div>

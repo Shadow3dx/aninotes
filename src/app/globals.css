@@ -26,76 +26,85 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
+  --color-surface-elevated: hsl(var(--surface-elevated));
+  --color-anime-sky: hsl(var(--anime-sky));
+  --color-manga-indigo: hsl(var(--manga-indigo));
+  --color-score-gold: hsl(var(--score-gold));
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), var(--font-jp), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-geist-sans), var(--font-jp), ui-sans-serif, sans-serif;
+  --font-jp: var(--font-jp), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 @layer base {
   :root {
-    /* Warm rose-tinted background so cards pop against it */
-    --background: 340 30% 98.5%;
-    --foreground: 340 10% 8%;
-    /* Cards stay white to float above the background */
+    /* Washi & Sakura Ink (warm manga paper + sumi ink) */
+    --background: 36 25% 97.5%;
+    --foreground: 240 15% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 340 10% 8%;
+    --card-foreground: 240 15% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 340 10% 8%;
+    --popover-foreground: 240 15% 10%;
+    --surface-elevated: 36 20% 94%;
     --primary: 346 77% 50%;
     --primary-foreground: 0 0% 98%;
-    /* Warm-tinted secondary surfaces */
     --secondary: 340 20% 94%;
-    --secondary-foreground: 340 10% 15%;
-    --muted: 340 15% 94%;
-    --muted-foreground: 340 5% 44%;
+    --secondary-foreground: 240 15% 15%;
+    --muted: 340 15% 93%;
+    --muted-foreground: 240 8% 42%;
     --accent: 346 77% 94%;
     --accent-foreground: 346 77% 28%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    /* Slightly warmer, more visible borders */
-    --border: 340 20% 86%;
-    --input: 340 20% 86%;
+    --border: 340 14% 85%;
+    --input: 340 14% 85%;
     --ring: 346 77% 50%;
+    --anime-sky: 199 89% 42%;
+    --manga-indigo: 248 60% 50%;
+    --score-gold: 38 92% 40%;
     --radius: 0.625rem;
   }
 
   .dark {
-    /* Deep rose-tinted dark — not flat black */
-    --background: 340 12% 6%;
-    --foreground: 340 10% 96%;
-    /* Cards subtly lighter than background */
-    --card: 340 10% 10%;
-    --card-foreground: 340 10% 96%;
-    --popover: 340 10% 10%;
-    --popover-foreground: 340 10% 96%;
+    /* Midnight Akihabara (deep plum-slate + vibrant sakura/sky/indigo) */
+    --background: 340 16% 6.5%;
+    --foreground: 0 0% 96%;
+    --card: 340 12% 10.5%;
+    --card-foreground: 0 0% 96%;
+    --popover: 340 12% 11.5%;
+    --popover-foreground: 0 0% 96%;
+    --surface-elevated: 340 12% 14%;
     --primary: 346 77% 62%;
     --primary-foreground: 0 0% 98%;
     --secondary: 340 8% 16%;
     --secondary-foreground: 340 5% 90%;
     --muted: 340 8% 16%;
-    --muted-foreground: 340 5% 60%;
+    --muted-foreground: 340 8% 64%;
     --accent: 346 50% 18%;
     --accent-foreground: 346 77% 78%;
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 98%;
-    /* More visible rose-tinted borders */
     --border: 340 12% 20%;
     --input: 340 12% 20%;
     --ring: 346 77% 62%;
+    --anime-sky: 199 92% 60%;
+    --manga-indigo: 248 75% 70%;
+    --score-gold: 43 96% 58%;
   }
 }
 
 @layer base {
   * {
-    border-color: theme("colors.border");
+    border-color: var(--color-border);
   }
   body {
-    background-color: theme("colors.background");
-    color: theme("colors.foreground");
+    background-color: var(--color-background);
+    color: var(--color-foreground);
     /* Subtle radial glow from rose accent in top-right corner */
     background-image: radial-gradient(
       ellipse 80% 50% at 100% 0%,
@@ -105,7 +114,6 @@
     background-attachment: fixed;
   }
 
-  /* Rose-tinted text selection */
   ::selection {
     background-color: hsl(346 77% 50% / 0.2);
     color: hsl(346 77% 25%);
@@ -115,7 +123,6 @@
     color: hsl(346 77% 90%);
   }
 
-  /* Styled scrollbar (Webkit) */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -133,4 +140,77 @@
   ::-webkit-scrollbar-thumb:hover {
     background: hsl(346 77% 50%);
   }
+}
+
+/* Anime & Manga Craft Utilities */
+.bg-screentone {
+  background-image: radial-gradient(currentColor 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+.hanko-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid hsl(var(--primary) / 0.85);
+  border-radius: 6px;
+  color: hsl(var(--primary));
+  background-color: hsl(var(--primary) / 0.12);
+  font-family: var(--font-jp);
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-3deg);
+}
+
+.manga-panel {
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--card));
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+.manga-panel:hover {
+  border-color: hsl(var(--primary) / 0.65);
+  box-shadow: 4px 4px 0 0 hsl(var(--primary) / 0.25);
+}
+
+.divider-sakura {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: hsl(var(--primary));
+  font-size: 0.75rem;
+}
+.divider-sakura::before,
+.divider-sakura::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.35), transparent);
+}
+
+/* Collapsible spoiler callout inside rendered markdown */
+.prose details {
+  border-left: 4px solid hsl(var(--primary));
+  background-color: hsl(var(--primary) / 0.06);
+  border-radius: 0 0.625rem 0.625rem 0;
+  padding: 0.75rem 1rem;
+  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+.prose details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: hsl(var(--primary));
+}
+.prose details[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

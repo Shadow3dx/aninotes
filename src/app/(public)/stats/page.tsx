@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
 import { Container } from "@/components/layout/container";
 import { GlobalStatsCards } from "@/components/stats/global-stats-cards";
 import { LeaderboardTable } from "@/components/stats/leaderboard-table";
@@ -10,6 +11,9 @@ export const metadata = {
 };
 
 export default async function StatsPage() {
+  const session = await auth();
+  const currentUsername = session?.user?.username;
+
   // Global stats
   const [
     totalUsers,
@@ -180,11 +184,45 @@ export default async function StatsPage() {
     })
     .filter(Boolean) as { username: string; name: string; image: string | null; value: number }[];
 
+  // Leaderboard: most chapters read
+  const topReaders = await prisma.mangaEntry.groupBy({
+    by: ["userId"],
+    _sum: { chaptersRead: true },
+    orderBy: { _sum: { chaptersRead: "desc" } },
+    take: 10,
+  });
+  const readerUserIds = topReaders.map((r) => r.userId);
+  const readerUsers = readerUserIds.length
+    ? await prisma.user.findMany({
+        where: { id: { in: readerUserIds } },
+        select: { id: true, username: true, name: true, image: true },
+      })
+    : [];
+  const readerMap = new Map(readerUsers.map((u) => [u.id, u]));
+  const leaderboardChapters = topReaders
+    .map((r) => {
+      const user = readerMap.get(r.userId);
+      return user
+        ? {
+            username: user.username,
+            name: user.name,
+            image: user.image,
+            value: r._sum.chaptersRead ?? 0,
+          }
+        : null;
+    })
+    .filter(Boolean) as { username: string; name: string; image: string | null; value: number }[];
+
   return (
     <Container className="py-8">
       <div className="mx-auto max-w-5xl space-y-8">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Community Stats</h1>
+          <p className="mb-1 font-mono text-xs font-semibold uppercase tracking-widest text-primary">
+            Community Pulse
+          </p>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
+            Community Stats
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Global statistics and leaderboards across AniNotes
           </p>
@@ -200,28 +238,45 @@ export default async function StatsPage() {
           totalChaptersRead={chaptersAgg._sum.chaptersRead ?? 0}
         />
 
-        {/* Popular Titles */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <PopularTitles title="Most Popular Anime" mediaType="anime" entries={JSON.parse(JSON.stringify(popularAnime))} />
-          <PopularTitles title="Most Popular Manga" mediaType="manga" entries={JSON.parse(JSON.stringify(popularManga))} />
+        {/* Popular Titles (full-width ranked shelves) */}
+        <div className="space-y-6">
+          <PopularTitles
+            title="Most Popular Anime"
+            mediaType="anime"
+            entries={JSON.parse(JSON.stringify(popularAnime))}
+          />
+          <PopularTitles
+            title="Most Popular Manga"
+            mediaType="manga"
+            entries={JSON.parse(JSON.stringify(popularManga))}
+          />
         </div>
 
         {/* Leaderboards */}
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2">
           <LeaderboardTable
             title="Most Entries"
             entries={leaderboardEntries}
             valueLabel="entries"
+            currentUsername={currentUsername}
           />
           <LeaderboardTable
             title="Most Episodes Watched"
             entries={leaderboardEpisodes}
             valueLabel="eps"
+            currentUsername={currentUsername}
+          />
+          <LeaderboardTable
+            title="Most Chapters Read"
+            entries={leaderboardChapters}
+            valueLabel="ch"
+            currentUsername={currentUsername}
           />
           <LeaderboardTable
             title="Most Reviews Written"
             entries={leaderboardReviews}
             valueLabel="reviews"
+            currentUsername={currentUsername}
           />
         </div>
       </div>

@@ -2,34 +2,61 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import type { Tag } from "@prisma/client";
 
 interface TagRowProps {
   tags: Tag[];
   activeTag?: string;
+  activeType?: string;
 }
 
-export function TagRow({ tags, activeTag }: TagRowProps) {
+function buildHref(tagSlug?: string, activeType?: string) {
+  const params = new URLSearchParams();
+  if (tagSlug) params.set("tag", tagSlug);
+  if (activeType && activeType !== "ALL") params.set("type", activeType);
+  const qs = params.toString();
+  return qs ? `/?${qs}` : "/";
+}
+
+export function TagRow({ tags, activeTag, activeType }: TagRowProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Link href="/">
+    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap">
+      <Link href={buildHref(undefined, activeType)} className="shrink-0">
         <Badge
           variant={!activeTag ? "default" : "secondary"}
-          className="cursor-pointer transition-colors hover:bg-primary/20 hover:text-primary"
+          className={cn(
+            "cursor-pointer rounded-md font-mono text-xs transition-colors",
+            !activeTag
+              ? "bg-primary text-primary-foreground"
+              : "hover:bg-primary/15 hover:text-primary"
+          )}
         >
-          All
+          All Tags
         </Badge>
       </Link>
-      {tags.map((tag) => (
-        <Link key={tag.id} href={`/?tag=${tag.slug}`}>
-          <Badge
-            variant={activeTag === tag.slug ? "default" : "secondary"}
-            className="cursor-pointer transition-colors hover:bg-primary/20 hover:text-primary"
+      {tags.map((tag) => {
+        const isActive = activeTag === tag.slug;
+        return (
+          <Link
+            key={tag.id}
+            href={buildHref(tag.slug, activeType)}
+            className="shrink-0"
           >
-            {tag.name}
-          </Badge>
-        </Link>
-      ))}
+            <Badge
+              variant={isActive ? "default" : "secondary"}
+              className={cn(
+                "cursor-pointer rounded-md font-mono text-xs transition-colors",
+                isActive
+                  ? "bg-primary text-primary-foreground"
+                  : "hover:bg-primary/15 hover:text-primary"
+              )}
+            >
+              #{tag.name}
+            </Badge>
+          </Link>
+        );
+      })}
     </div>
   );
 }

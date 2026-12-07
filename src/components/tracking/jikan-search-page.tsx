@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Search, Star, Plus, Check, Loader2 } from "lucide-react";
+import { Search, Star, Plus, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -25,8 +25,10 @@ export function JikanSearchPage({
 }: JikanSearchPageProps) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<"anime" | "manga">("anime");
-  const [results, setResults] = useState<(JikanAnime | JikanManga)[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [resultsState, setResultsState] = useState<{
+    key: string;
+    items: (JikanAnime | JikanManga)[];
+  }>({ key: "", items: [] });
   const [selectedItem, setSelectedItem] = useState<
     JikanAnime | JikanManga | null
   >(null);
@@ -36,15 +38,19 @@ export function JikanSearchPage({
   const debouncedQuery = useDebounce(query, 400);
 
   const existingIds = tab === "anime" ? existingAnimeIds : existingMangaIds;
+  const activeKey =
+    debouncedQuery && debouncedQuery.length >= 2
+      ? `${tab}:${debouncedQuery}`
+      : "";
+  const loading = activeKey !== "" && resultsState.key !== activeKey;
+  const results = activeKey !== "" && resultsState.key === activeKey ? resultsState.items : [];
 
   useEffect(() => {
-    if (!debouncedQuery || debouncedQuery.length < 2) {
-      setResults([]);
+    if (!activeKey) {
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
 
     fetch(
       `/api/jikan?q=${encodeURIComponent(debouncedQuery)}&type=${tab}`
@@ -52,24 +58,26 @@ export function JikanSearchPage({
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled) {
-          setResults(Array.isArray(data) ? data : []);
+          setResultsState({
+            key: activeKey,
+            items: Array.isArray(data) ? data : [],
+          });
         }
       })
       .catch(() => {
-        if (!cancelled) setResults([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setResultsState({ key: activeKey, items: [] });
+        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [debouncedQuery, tab]);
+  }, [activeKey, debouncedQuery, tab]);
 
   function handleTabChange(value: string) {
     setTab(value as "anime" | "manga");
-    setResults([]);
+    setResultsState({ key: "", items: [] });
     setQuery("");
   }
 

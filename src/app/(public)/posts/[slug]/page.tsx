@@ -4,12 +4,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ChevronLeft, ChevronRight, Calendar, Clock } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { PUBLIC_AUTHOR_SELECT, isPostPubliclyVisible } from "@/lib/posts";
+import { PUBLIC_AUTHOR_SELECT, isPostPubliclyVisible, publishedPostWhere } from "@/lib/posts";
 import { auth } from "@/lib/auth";
 import { Container } from "@/components/layout/container";
 import { PostContent } from "@/components/posts/post-content";
 import { TableOfContents } from "@/components/posts/table-of-contents";
 import { ReviewMetadata } from "@/components/posts/review-metadata";
+import { RatingDisplay } from "@/components/posts/rating-display";
+import { ReadingProgress } from "@/components/posts/reading-progress";
 import { ShareButton } from "@/components/posts/share-button";
 import { ReactionBar } from "@/components/posts/reaction-bar";
 import { getPostReactions } from "@/actions/reactions";
@@ -17,7 +19,6 @@ import { RelatedPosts } from "@/components/posts/related-posts";
 import { CommentSection } from "@/components/comments/comment-section";
 import { TagPill } from "@/components/tags/tag-pill";
 import { CategoryBadge } from "@/components/tags/category-badge";
-import { Button } from "@/components/ui/button";
 import { extractHeadings } from "@/lib/markdown";
 import { formatDate, readingTime } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -93,6 +94,7 @@ export default async function PostPage({ params }: PostPageProps) {
   });
 
   // Build tree structure
+  const postAuthorUsername = post.author.username;
   function buildTree(parentId: string | null): CommentData[] {
     return rawComments
       .filter((c) => c.parentId === parentId)
@@ -102,6 +104,7 @@ export default async function PostPage({ params }: PostPageProps) {
         authorName: c.authorName,
         authorImage: c.user?.image ?? null,
         username: c.user?.username ?? null,
+        isPostAuthor: !!c.user?.username && c.user.username === postAuthorUsername,
         canDelete: isAdmin || (!!c.userId && c.userId === session?.user?.id),
         createdAt: c.createdAt.toISOString(),
         replies: buildTree(c.id),
@@ -113,32 +116,57 @@ export default async function PostPage({ params }: PostPageProps) {
   const [prevPost, nextPost] = await Promise.all([
     prisma.post.findFirst({
       where: {
-        status: "PUBLISHED",
-        publishedAt: post.publishedAt
-          ? { lt: post.publishedAt }
-          : undefined,
+        AND: [
+          publishedPostWhere(),
+          {
+            publishedAt: post.publishedAt
+              ? { lt: post.publishedAt }
+              : undefined,
+          },
+        ],
       },
       orderBy: { publishedAt: "desc" },
-      select: { slug: true, title: true },
+      select: {
+        slug: true,
+        title: true,
+        reviewType: true,
+        animeTitle: true,
+        episodeNumber: true,
+        mangaTitle: true,
+        chapterNumber: true,
+      },
     }),
     prisma.post.findFirst({
       where: {
-        status: "PUBLISHED",
-        publishedAt: post.publishedAt
-          ? { gt: post.publishedAt }
-          : undefined,
+        AND: [
+          publishedPostWhere(),
+          {
+            publishedAt: post.publishedAt
+              ? { gt: post.publishedAt }
+              : undefined,
+          },
+        ],
       },
       orderBy: { publishedAt: "asc" },
-      select: { slug: true, title: true },
+      select: {
+        slug: true,
+        title: true,
+        reviewType: true,
+        animeTitle: true,
+        episodeNumber: true,
+        mangaTitle: true,
+        chapterNumber: true,
+      },
     }),
   ]);
 
   return (
     <Container className="py-8">
+      <ReadingProgress />
       <div className="mx-auto max-w-5xl">
         {/* Cover image */}
         {post.coverImage && (
-          <div className="relative mb-8 aspect-video overflow-hidden rounded-xl">
+          <div className="relative mb-8 aspect-video max-h-[460px] w-full overflow-hidden rounded-2xl border border-border/50">
             <Image
               src={post.coverImage}
               alt={post.title}
@@ -147,34 +175,45 @@ export default async function PostPage({ params }: PostPageProps) {
               priority
               sizes="(max-width: 1024px) 100vw, 1024px"
             />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_220px]">
           {/* Main content */}
-          <article>
-            {/* Review metadata */}
-            <ReviewMetadata
-              reviewType={post.reviewType}
-              animeTitle={post.animeTitle}
-              episodeNumber={post.episodeNumber}
-              season={post.season}
-              mangaTitle={post.mangaTitle}
-              chapterNumber={post.chapterNumber}
-              rating={post.rating}
-              size="md"
-            />
+          <article className="min-w-0">
+            {/* Title + Verdict Stamp */}
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+              <div className="min-w-0 flex-1">
+                <ReviewMetadata
+                  reviewType={post.reviewType}
+                  animeTitle={post.animeTitle}
+                  episodeNumber={post.episodeNumber}
+                  season={post.season}
+                  mangaTitle={post.mangaTitle}
+                  chapterNumber={post.chapterNumber}
+                  rating={post.rating}
+                  size="md"
+                  showRating={false}
+                />
 
-            {/* Title */}
-            <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">
-              {post.title}
-            </h1>
+                <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+                  {post.title}
+                </h1>
+              </div>
+
+              <RatingDisplay
+                rating={post.rating}
+                variant="stamp"
+                className="self-start shrink-0"
+              />
+            </div>
 
             {/* Meta row */}
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <Link
                 href={`/profile/${post.author.username}`}
-                className="flex items-center gap-1.5 font-medium text-foreground hover:text-primary transition-colors"
+                className="flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary"
               >
                 <UserAvatar name={post.author.name} image={post.author.image} size="sm" />
                 {post.author.name}
@@ -188,16 +227,6 @@ export default async function PostPage({ params }: PostPageProps) {
                 {readingTime(post.contentMarkdown)}
               </span>
               <ShareButton />
-            </div>
-
-            {/* Reactions */}
-            <div className="mt-4">
-              <ReactionBar
-                postId={post.id}
-                initialCounts={reactionCounts}
-                initialUserReactions={userReactions}
-                isLoggedIn={isLoggedIn}
-              />
             </div>
 
             {/* Tags & Categories */}
@@ -214,22 +243,47 @@ export default async function PostPage({ params }: PostPageProps) {
               ))}
             </div>
 
+            {/* Mobile TOC */}
+            <div className="mt-6">
+              <TableOfContents headings={headings} variant="mobile" />
+            </div>
+
             {/* Markdown content */}
             <div className="mt-8">
               <PostContent content={post.contentMarkdown} />
             </div>
 
+            {/* End-of-article reactions */}
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border/60 bg-card/70 p-4">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                How did this review hit?
+              </span>
+              <ReactionBar
+                postId={post.id}
+                initialCounts={reactionCounts}
+                initialUserReactions={userReactions}
+                isLoggedIn={isLoggedIn}
+              />
+            </div>
+
             {/* Previous / Next navigation */}
-            <div className="mt-12 grid grid-cols-1 gap-4 border-t border-border/40 pt-8 sm:grid-cols-2">
+            <div className="mt-10 grid grid-cols-1 gap-4 border-t border-border/40 pt-8 sm:grid-cols-2">
               {prevPost ? (
                 <Link
                   href={`/posts/${prevPost.slug}`}
-                  className="group flex items-center gap-2 rounded-lg border border-border/50 p-4 transition-colors hover:border-primary/30"
+                  className="group flex items-center gap-2 rounded-xl border border-border/60 bg-card/60 p-4 transition-colors hover:border-primary/40"
                 >
-                  <ChevronLeft className="h-4 w-4 text-muted-foreground" />
-                  <div>
-                    <p className="text-xs text-muted-foreground">Previous</p>
-                    <p className="text-sm font-medium group-hover:text-primary transition-colors line-clamp-1">
+                  <ChevronLeft className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] uppercase text-muted-foreground">
+                      Previous
+                      {prevPost.reviewType === "MANGA" && prevPost.chapterNumber != null
+                        ? ` • Ch. ${prevPost.chapterNumber}`
+                        : prevPost.episodeNumber != null
+                          ? ` • E${prevPost.episodeNumber}`
+                          : ""}
+                    </p>
+                    <p className="line-clamp-1 text-sm font-semibold transition-colors group-hover:text-primary">
                       {prevPost.title}
                     </p>
                   </div>
@@ -240,15 +294,22 @@ export default async function PostPage({ params }: PostPageProps) {
               {nextPost && (
                 <Link
                   href={`/posts/${nextPost.slug}`}
-                  className="group flex items-center justify-end gap-2 rounded-lg border border-border/50 p-4 text-right transition-colors hover:border-primary/30"
+                  className="group flex items-center justify-end gap-2 rounded-xl border border-border/60 bg-card/60 p-4 text-right transition-colors hover:border-primary/40"
                 >
-                  <div>
-                    <p className="text-xs text-muted-foreground">Next</p>
-                    <p className="text-sm font-medium group-hover:text-primary transition-colors line-clamp-1">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] uppercase text-muted-foreground">
+                      Next
+                      {nextPost.reviewType === "MANGA" && nextPost.chapterNumber != null
+                        ? ` • Ch. ${nextPost.chapterNumber}`
+                        : nextPost.episodeNumber != null
+                          ? ` • E${nextPost.episodeNumber}`
+                          : ""}
+                    </p>
+                    <p className="line-clamp-1 text-sm font-semibold transition-colors group-hover:text-primary">
                       {nextPost.title}
                     </p>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </Link>
               )}
             </div>

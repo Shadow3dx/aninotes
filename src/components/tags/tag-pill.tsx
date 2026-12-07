@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 interface TagPillProps {
   name: string;
@@ -17,7 +18,10 @@ export function TagPill({ name, slug, active, asLink = true }: TagPillProps) {
   const badge = (
     <Badge
       variant={active ? "default" : "secondary"}
-      className="cursor-pointer transition-colors hover:bg-primary/20 hover:text-primary"
+      className={cn(
+        "cursor-pointer rounded-md font-mono text-[11px] font-medium transition-colors hover:bg-primary/15 hover:text-primary",
+        active && "hover:bg-primary hover:text-primary-foreground"
+      )}
       onClick={
         asLink
           ? undefined
@@ -41,7 +45,7 @@ export function TagPill({ name, slug, active, asLink = true }: TagPillProps) {
       role={asLink ? undefined : "link"}
       tabIndex={asLink ? undefined : 0}
     >
-      {name}
+      #{name}
     </Badge>
   );
 
