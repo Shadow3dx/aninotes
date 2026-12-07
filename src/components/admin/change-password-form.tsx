@@ -14,13 +14,23 @@ export function ChangePasswordForm() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSaving(true);
+    const form = e.currentTarget;
+    const formData = new FormData(form);
 
+    if (formData.get("newPassword") !== formData.get("confirmPassword")) {
+      toast.error("Passwords don't match");
+      return;
+    }
+
+    setSaving(true);
     try {
-      const formData = new FormData(e.currentTarget);
-      await changePassword(formData);
+      const result = await changePassword(formData);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Password changed successfully!");
-      e.currentTarget.reset();
+      form.reset();
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to change password"
@@ -46,6 +56,7 @@ export function ChangePasswordForm() {
               id="currentPassword"
               name="currentPassword"
               type="password"
+              autoComplete="current-password"
               required
             />
           </div>
@@ -55,6 +66,7 @@ export function ChangePasswordForm() {
               id="newPassword"
               name="newPassword"
               type="password"
+              autoComplete="new-password"
               minLength={8}
               required
             />
@@ -68,6 +80,7 @@ export function ChangePasswordForm() {
               id="confirmPassword"
               name="confirmPassword"
               type="password"
+              autoComplete="new-password"
               required
             />
           </div>

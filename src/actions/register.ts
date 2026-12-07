@@ -24,36 +24,56 @@ const registerSchema = z
     path: ["confirmPassword"],
   });
 
-export async function registerUser(formData: FormData) {
-  const data = registerSchema.parse({
-    name: formData.get("name"),
-    email: formData.get("email"),
-    username: formData.get("username"),
-    password: formData.get("password"),
-    confirmPassword: formData.get("confirmPassword"),
-  });
+export async function registerUser(
+  formData: FormData
+): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    const parsed = registerSchema.safeParse({
+      name: formData.get("name") ?? "",
+      email: formData.get("email") ?? "",
+      username: formData.get("username") ?? "",
+      password: formData.get("password") ?? "",
+      confirmPassword: formData.get("confirmPassword") ?? "",
+    });
 
-  const existingEmail = await prisma.user.findUnique({
-    where: { email: data.email },
-  });
-  if (existingEmail) throw new Error("Email is already taken");
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "Invalid registration input",
+      };
+    }
 
-  const existingUsername = await prisma.user.findUnique({
-    where: { username: data.username },
-  });
-  if (existingUsername) throw new Error("Username is already taken");
+    const data = parsed.data;
 
-  const passwordHash = await bcrypt.hash(data.password, 12);
+    const existingEmail = await prisma.user.findUnique({
+      where: { email: data.email },
+    });
+    if (existingEmail) {
+      return { success: false, error: "Email is already taken" };
+    }
 
-  await prisma.user.create({
-    data: {
-      name: data.name,
-      email: data.email,
-      username: data.username,
-      passwordHash,
-      role: "READER",
-    },
-  });
+    const existingUsername = await prisma.user.findUnique({
+      where: { username: data.username },
+    });
+    if (existingUsername) {
+      return { success: false, error: "Username is already taken" };
+    }
 
-  return { success: true };
+    const passwordHash = await bcrypt.hash(data.password, 12);
+
+    await prisma.user.create({
+      data: {
+        name: data.name,
+        email: data.email,
+        username: data.username,
+        passwordHash,
+        role: "READER",
+      },
+    });
+
+    return { success: true };
+  } catch (err) {
+    console.error("registerUser error:", err);
+    return { success: false, error: "Registration failed" };
+  }
 }

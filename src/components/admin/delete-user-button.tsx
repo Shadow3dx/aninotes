@@ -18,7 +18,12 @@ export function DeleteUserButton({ userId, userName }: DeleteUserButtonProps) {
     if (!confirm(`Delete user "${userName}"? Their posts will also be deleted.`)) return;
     setDeleting(true);
     try {
-      await deleteUser(userId);
+      const result = await deleteUser(userId);
+      if (!result.success) {
+        toast.error(result.error);
+        setDeleting(false);
+        return;
+      }
       toast.success("User deleted");
     } catch (err) {
       toast.error(

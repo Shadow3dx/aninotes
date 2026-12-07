@@ -27,7 +27,11 @@ export default function RegisterPage() {
     const formData = new FormData(e.currentTarget);
 
     try {
-      await registerUser(formData);
+      const res = await registerUser(formData);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
 
       // Auto-login after registration
       const result = await signIn("credentials", {

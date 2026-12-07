@@ -24,14 +24,19 @@ export function CreateUserForm() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setSaving(true);
 
     try {
-      const formData = new FormData(e.currentTarget);
+      const formData = new FormData(form);
       formData.set("role", role);
-      await createUser(formData);
+      const result = await createUser(formData);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("User created!");
-      e.currentTarget.reset();
+      form.reset();
       setRole("EDITOR");
       router.refresh();
     } catch (err) {

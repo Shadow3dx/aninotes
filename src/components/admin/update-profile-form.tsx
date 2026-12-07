@@ -42,6 +42,10 @@ export function UpdateProfileForm({
       formData.set("username", username);
       formData.set("bio", bio);
       const result = await updateProfile(formData);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       await update(result.user);
       toast.success("Profile updated!");
     } catch (err) {

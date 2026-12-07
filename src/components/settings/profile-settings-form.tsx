@@ -46,6 +46,10 @@ export function ProfileSettingsForm({
       formData.set("bio", bio);
       formData.set("image", image);
       const result = await updateProfile(formData);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       await update(result.user);
       toast.success("Profile updated!");
     } catch (err) {
