@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_AUTHOR_SELECT, publishedPostWhere } from "@/lib/posts";
 import { Container } from "@/components/layout/container";
 import { PostGrid } from "@/components/posts/post-grid";
 import type { PostWithRelations } from "@/types";
@@ -26,11 +27,13 @@ export default async function TagPage({ params }: TagPageProps) {
 
   const posts = (await prisma.post.findMany({
     where: {
-      status: "PUBLISHED",
-      tags: { some: { tagId: tag.id } },
+      AND: [
+        publishedPostWhere(),
+        { tags: { some: { tagId: tag.id } } },
+      ],
     },
     include: {
-      author: true,
+      author: { select: PUBLIC_AUTHOR_SELECT },
       tags: { include: { tag: true } },
       categories: { include: { category: true } },
     },

@@ -2,13 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { requireRole } from "@/lib/auth-helpers";
 import { postSchema } from "@/lib/validations/post";
 import { slugify } from "@/lib/utils";
 
 export async function createPost(formData: FormData) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  const { session } = await requireRole(["ADMIN", "EDITOR"]);
 
   const raw = Object.fromEntries(formData.entries());
   const tagIds = formData.getAll("tagIds") as string[];
@@ -56,8 +55,7 @@ export async function createPost(formData: FormData) {
 }
 
 export async function updatePost(id: string, formData: FormData) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  await requireRole(["ADMIN", "EDITOR"]);
 
   const raw = Object.fromEntries(formData.entries());
   const tagIds = formData.getAll("tagIds") as string[];
@@ -113,8 +111,7 @@ export async function updatePost(id: string, formData: FormData) {
 }
 
 export async function deletePost(id: string) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  await requireRole(["ADMIN", "EDITOR"]);
 
   const post = await prisma.post.delete({ where: { id } });
 
@@ -124,8 +121,7 @@ export async function deletePost(id: string) {
 }
 
 export async function togglePublishPost(id: string) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  await requireRole(["ADMIN", "EDITOR"]);
 
   const post = await prisma.post.findUnique({ where: { id } });
   if (!post) throw new Error("Post not found");

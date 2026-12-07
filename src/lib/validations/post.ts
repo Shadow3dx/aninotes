@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { httpUrlSchema } from "./url";
 
 export const postSchema = z
   .object({
@@ -10,7 +11,7 @@ export const postSchema = z
       .regex(/^[a-z0-9-]+$/, "Slug must be lowercase letters, numbers, and hyphens"),
     excerpt: z.string().max(500).optional().or(z.literal("")),
     contentMarkdown: z.string().min(1, "Content is required"),
-    coverImage: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+    coverImage: httpUrlSchema.optional().or(z.literal("")),
     reviewType: z.enum(["ANIME", "MANGA"]).default("ANIME"),
     animeTitle: z.string().max(200).optional().or(z.literal("")),
     episodeNumber: z.preprocess(
@@ -25,11 +26,26 @@ export const postSchema = z
     ),
     rating: z.coerce.number().int().min(1, "Rating must be 1-10").max(10, "Rating must be 1-10"),
     status: z.enum(["DRAFT", "PUBLISHED", "SCHEDULED"]),
-    publishAt: z.string().datetime().optional().nullable(),
+    publishAt: z.preprocess(
+      (val) => (val === "" || val === undefined ? null : val),
+      z
+        .string()
+        .refine((val) => !Number.isNaN(Date.parse(val)), {
+          message: "Must be a valid date and time",
+        })
+        .nullable()
+    ),
     tagIds: z.array(z.string()).default([]),
     categoryIds: z.array(z.string()).default([]),
   })
   .superRefine((data, ctx) => {
+    if (data.status === "SCHEDULED" && !data.publishAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Publish date & time is required for scheduled posts",
+        path: ["publishAt"],
+      });
+    }
     if (data.reviewType === "ANIME") {
       if (!data.animeTitle) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Anime title is required", path: ["animeTitle"] });

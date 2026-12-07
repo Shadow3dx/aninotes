@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Film, BookOpen, Sparkles } from "lucide-react";
-import type { AnimeEntry, MangaEntry } from "@prisma/client";
+import type { PublicMediaEntry } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EntryDetailDialog } from "./entry-detail-dialog";
 
@@ -12,7 +12,7 @@ interface RecommendationItem {
   mediaType: "anime" | "manga";
   reason: string;
   malId: number;
-  entry: AnimeEntry | MangaEntry | null;
+  entry: PublicMediaEntry | null;
 }
 
 interface RecommendationsSectionProps {

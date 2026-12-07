@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FileText, FilePen, Clock, Star, Plus, MessageCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_AUTHOR_SELECT } from "@/lib/posts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +16,7 @@ export default async function AdminDashboard() {
       prisma.post.findMany({
         orderBy: { updatedAt: "desc" },
         take: 5,
-        include: { author: true },
+        include: { author: { select: PUBLIC_AUTHOR_SELECT } },
       }),
       prisma.post.aggregate({ _avg: { rating: true } }),
       prisma.comment.count(),

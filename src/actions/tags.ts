@@ -2,13 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { requireRole } from "@/lib/auth-helpers";
 import { tagSchema } from "@/lib/validations/tag";
 import { slugify } from "@/lib/utils";
 
 export async function createTag(formData: FormData) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  await requireRole(["ADMIN", "EDITOR"]);
 
   const data = tagSchema.parse({ name: formData.get("name") });
   const slug = slugify(data.name);
@@ -22,8 +21,7 @@ export async function createTag(formData: FormData) {
 }
 
 export async function deleteTag(id: string) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  await requireRole(["ADMIN", "EDITOR"]);
 
   await prisma.tag.delete({ where: { id } });
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ChevronLeft, ChevronRight, Calendar, Clock } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_AUTHOR_SELECT, isPostPubliclyVisible } from "@/lib/posts";
 import { auth } from "@/lib/auth";
 import { Container } from "@/components/layout/container";
 import { PostContent } from "@/components/posts/post-content";
@@ -30,7 +31,7 @@ async function getPost(slug: string) {
   return prisma.post.findUnique({
     where: { slug },
     include: {
-      author: true,
+      author: { select: PUBLIC_AUTHOR_SELECT },
       tags: { include: { tag: true } },
       categories: { include: { category: true } },
     },
@@ -42,7 +43,7 @@ export async function generateMetadata({
 }: PostPageProps): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPost(slug);
-  if (!post) return { title: "Not Found" };
+  if (!post || !isPostPubliclyVisible(post)) return { title: "Not Found" };
 
   return {
     title: post.title,
@@ -65,14 +66,21 @@ export default async function PostPage({ params }: PostPageProps) {
   const { slug } = await params;
   const post = await getPost(slug);
 
-  if (!post || (post.status !== "PUBLISHED" && !(post.status === "SCHEDULED" && post.publishAt && post.publishAt <= new Date()))) {
+  if (!post || !isPostPubliclyVisible(post)) {
     notFound();
   }
 
   const headings = extractHeadings(post.contentMarkdown);
   const session = await auth();
-  const isAdmin = !!session?.user;
   const isLoggedIn = !!session?.user?.id;
+  let isAdmin = false;
+  if (session?.user?.id) {
+    const currentUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { role: true },
+    });
+    isAdmin = !!currentUser && ["ADMIN", "EDITOR"].includes(currentUser.role);
+  }
 
   // Get reactions
   const { counts: reactionCounts, userReactions } = await getPostReactions(post.id);
@@ -94,6 +102,7 @@ export default async function PostPage({ params }: PostPageProps) {
         authorName: c.authorName,
         authorImage: c.user?.image ?? null,
         username: c.user?.username ?? null,
+        canDelete: isAdmin || (!!c.userId && c.userId === session?.user?.id),
         createdAt: c.createdAt.toISOString(),
         replies: buildTree(c.id),
       }));

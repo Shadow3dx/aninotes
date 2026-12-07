@@ -16,6 +16,7 @@ export interface CommentData {
   authorName: string;
   authorImage?: string | null;
   username?: string | null;
+  canDelete?: boolean;
   createdAt: string;
   replies: CommentData[];
 }
@@ -90,11 +91,11 @@ export function CommentItem({
               Reply
             </Button>
           )}
-          {isAdmin && (
+          {(isAdmin || comment.canDelete) && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 text-xs text-destructive opacity-0 group-hover:opacity-100"
+              className="h-7 text-xs text-destructive opacity-0 group-hover:opacity-100 focus:opacity-100"
               onClick={handleDelete}
               disabled={deleting}
             >

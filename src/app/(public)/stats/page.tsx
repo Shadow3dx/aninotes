@@ -3,9 +3,10 @@ import { Container } from "@/components/layout/container";
 import { GlobalStatsCards } from "@/components/stats/global-stats-cards";
 import { LeaderboardTable } from "@/components/stats/leaderboard-table";
 import { PopularTitles } from "@/components/stats/popular-titles";
+import type { PublicMediaEntry } from "@/types";
 
 export const metadata = {
-  title: "Stats & Leaderboard | AniNotes",
+  title: "Stats & Leaderboard",
 };
 
 export default async function StatsPage() {
@@ -33,12 +34,24 @@ export default async function StatsPage() {
     orderBy: { _count: { malId: "desc" } },
     take: 10,
   });
-  // Fetch a full representative entry for each popular anime
+  // Fetch catalog-only metadata for each popular anime (never user-private fields)
   const popularAnimeMalIds = popularAnimeRaw.map((e) => e.malId);
-  const popularAnimeEntries = await prisma.animeEntry.findMany({
-    where: { malId: { in: popularAnimeMalIds } },
-    distinct: ["malId"],
-  });
+  const popularAnimeEntries: PublicMediaEntry[] = popularAnimeMalIds.length
+    ? await prisma.animeEntry.findMany({
+        where: { malId: { in: popularAnimeMalIds } },
+        distinct: ["malId"],
+        select: {
+          malId: true,
+          title: true,
+          imageUrl: true,
+          synopsis: true,
+          totalEpisodes: true,
+          mediaType: true,
+          airingStatus: true,
+          malScore: true,
+        },
+      })
+    : [];
   const animeEntryMap = new Map(popularAnimeEntries.map((e) => [e.malId, e]));
   const popularAnime = popularAnimeRaw.map((e) => ({
     title: e.title,
@@ -54,12 +67,25 @@ export default async function StatsPage() {
     orderBy: { _count: { malId: "desc" } },
     take: 10,
   });
-  // Fetch a full representative entry for each popular manga
+  // Fetch catalog-only metadata for each popular manga (never user-private fields)
   const popularMangaMalIds = popularMangaRaw.map((e) => e.malId);
-  const popularMangaEntries = await prisma.mangaEntry.findMany({
-    where: { malId: { in: popularMangaMalIds } },
-    distinct: ["malId"],
-  });
+  const popularMangaEntries: PublicMediaEntry[] = popularMangaMalIds.length
+    ? await prisma.mangaEntry.findMany({
+        where: { malId: { in: popularMangaMalIds } },
+        distinct: ["malId"],
+        select: {
+          malId: true,
+          title: true,
+          imageUrl: true,
+          synopsis: true,
+          totalChapters: true,
+          totalVolumes: true,
+          mediaType: true,
+          publishingStatus: true,
+          malScore: true,
+        },
+      })
+    : [];
   const mangaEntryMap = new Map(popularMangaEntries.map((e) => [e.malId, e]));
   const popularManga = popularMangaRaw.map((e) => ({
     title: e.title,
@@ -68,28 +94,36 @@ export default async function StatsPage() {
     entry: mangaEntryMap.get(e.malId) ?? null,
   }));
 
-  // Leaderboard: most entries
-  const topByEntries = await prisma.user.findMany({
-    select: {
-      username: true,
-      name: true,
-      image: true,
-      _count: { select: { animeEntries: true, mangaEntries: true } },
-    },
-    orderBy: [
-      { animeEntries: { _count: "desc" } },
-    ],
-    take: 10,
-  });
-  const leaderboardEntries = topByEntries
-    .map((u) => ({
-      username: u.username,
-      name: u.name,
-      image: u.image,
-      value: u._count.animeEntries + u._count.mangaEntries,
-    }))
-    .sort((a, b) => b.value - a.value)
+  // Leaderboard: most entries (combined anime + manga)
+  const [animeCountsByUser, mangaCountsByUser] = await Promise.all([
+    prisma.animeEntry.groupBy({ by: ["userId"], _count: true }),
+    prisma.mangaEntry.groupBy({ by: ["userId"], _count: true }),
+  ]);
+  const combinedCounts = new Map<string, number>();
+  for (const row of animeCountsByUser) {
+    combinedCounts.set(row.userId, (combinedCounts.get(row.userId) ?? 0) + row._count);
+  }
+  for (const row of mangaCountsByUser) {
+    combinedCounts.set(row.userId, (combinedCounts.get(row.userId) ?? 0) + row._count);
+  }
+  const topEntryPairs = [...combinedCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
     .slice(0, 10);
+  const topEntryUsers = topEntryPairs.length
+    ? await prisma.user.findMany({
+        where: { id: { in: topEntryPairs.map(([id]) => id) } },
+        select: { id: true, username: true, name: true, image: true },
+      })
+    : [];
+  const topEntryUserMap = new Map(topEntryUsers.map((u) => [u.id, u]));
+  const leaderboardEntries = topEntryPairs
+    .map(([userId, count]) => {
+      const u = topEntryUserMap.get(userId);
+      return u
+        ? { username: u.username, name: u.name, image: u.image, value: count }
+        : null;
+    })
+    .filter(Boolean) as { username: string; name: string; image: string | null; value: number }[];
 
   // Leaderboard: most episodes watched
   const topWatchers = await prisma.animeEntry.groupBy({

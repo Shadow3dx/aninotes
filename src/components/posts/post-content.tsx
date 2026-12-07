@@ -1,19 +1,21 @@
 "use client";
 
+import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeHighlight from "rehype-highlight";
 import type { Components } from "react-markdown";
+import { slugifyHeading } from "@/lib/markdown";
 
 const sanitizeSchema = {
   ...defaultSchema,
   tagNames: [...(defaultSchema.tagNames || []), "img", "div"],
   attributes: {
     ...defaultSchema.attributes,
-    img: ["src", "alt", "width", "height", "style"],
-    div: ["style"],
+    img: ["src", "alt", "width", "height"],
+    div: [],
   },
 };
 
@@ -21,12 +23,22 @@ interface PostContentProps {
   content: string;
 }
 
+function getNodeText(node: React.ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(getNodeText).join("");
+  }
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+    return getNodeText(node.props.children);
+  }
+  return "";
+}
+
 const components: Components = {
   h2: ({ children, ...props }) => {
-    const id = String(children)
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-");
+    const id = slugifyHeading(getNodeText(children));
     return (
       <h2 id={id} {...props}>
         {children}
@@ -34,10 +46,7 @@ const components: Components = {
     );
   },
   h3: ({ children, ...props }) => {
-    const id = String(children)
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-");
+    const id = slugifyHeading(getNodeText(children));
     return (
       <h3 id={id} {...props}>
         {children}

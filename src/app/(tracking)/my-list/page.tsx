@@ -9,7 +9,7 @@ import { ProfileStatsOverview } from "@/components/tracking/profile-stats-overvi
 import { getRecommendations } from "@/lib/recommendations";
 import type { TrackingStats } from "@/types";
 
-export const metadata = { title: "My List | AniNotes" };
+export const metadata = { title: "My List" };
 
 export default async function MyListPage() {
   const session = await auth();

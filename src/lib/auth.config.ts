@@ -16,13 +16,24 @@ export const authConfig = {
       if ((isAdmin || isMyList || isMessages) && !isLoggedIn) {
         return false; // redirects to signIn page
       }
+
+      if (isAdmin && !["ADMIN", "EDITOR"].includes(auth?.user?.role ?? "")) {
+        return Response.redirect(new URL("/my-list", nextUrl));
+      }
+
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id!;
         token.role = (user as { role?: string }).role ?? "READER";
         token.username = (user as { username?: string }).username ?? "";
+      }
+      if (trigger === "update" && session) {
+        if (typeof session.name === "string") token.name = session.name;
+        if (typeof session.email === "string") token.email = session.email;
+        if (typeof session.username === "string") token.username = session.username;
+        if (session.image !== undefined) token.picture = session.image;
       }
       return token;
     },

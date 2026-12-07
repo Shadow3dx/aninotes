@@ -22,8 +22,16 @@ export async function toggleFollow(targetUserId: string) {
     },
   });
 
+  const targetUser = await prisma.user.findUnique({
+    where: { id: targetUserId },
+    select: { username: true },
+  });
+
   if (existing) {
     await prisma.follow.delete({ where: { id: existing.id } });
+    if (targetUser) {
+      revalidatePath(`/profile/${targetUser.username}`);
+    }
     return { following: false };
   }
 
@@ -46,10 +54,6 @@ export async function toggleFollow(targetUserId: string) {
     body: `${follower?.name ?? "Someone"} started following you`,
   });
 
-  const targetUser = await prisma.user.findUnique({
-    where: { id: targetUserId },
-    select: { username: true },
-  });
   if (targetUser) {
     revalidatePath(`/profile/${targetUser.username}`);
   }

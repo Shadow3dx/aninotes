@@ -19,13 +19,17 @@ A modern, premium blog for writing personal anime episode reviews. Built with Ne
 # 1. Install dependencies
 npm install
 
-# 2. Set up the database
+# 2. Configure environment variables
+cp .env.example .env
+# Set DATABASE_URL (PostgreSQL connection string) and NEXTAUTH_SECRET in .env
+
+# 3. Set up the database
 npx prisma migrate dev
 
-# 3. Seed sample data
+# 4. Seed sample data
 npx prisma db seed
 
-# 4. Start the dev server
+# 5. Start the dev server
 npm run dev
 ```
 
@@ -56,20 +60,10 @@ After logging in, you'll be redirected to the admin dashboard at `/admin`.
 - **Animations:** Framer Motion
 - **Icons:** Lucide React
 - **ORM:** Prisma 6
-- **Database:** SQLite (dev)
+- **Database:** PostgreSQL
 - **Auth:** NextAuth v5 (Auth.js) with Credentials provider
 - **Validation:** Zod
 - **Toast Notifications:** Sonner
-
-## Switching to PostgreSQL
-
-1. In `prisma/schema.prisma`, change `provider = "sqlite"` to `provider = "postgresql"`
-2. Update `DATABASE_URL` in `.env` to your Postgres connection string:
-   ```
-   DATABASE_URL="postgresql://user:password@localhost:5432/aninotes"
-   ```
-3. Run `npx prisma migrate dev --name switch-to-postgres`
-4. Run `npx prisma db seed`
 
 ## Deploy to Vercel
 

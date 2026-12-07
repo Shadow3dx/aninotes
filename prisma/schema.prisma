@@ -13,7 +13,7 @@ model User {
   email        String   @unique
   username     String   @unique
   passwordHash String
-  role         String   @default("EDITOR")
+  role         String   @default("READER")
   image        String?
   bio          String?
   createdAt    DateTime @default(now())

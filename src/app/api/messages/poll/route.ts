@@ -27,10 +27,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  let afterDate: Date | undefined;
+  if (after) {
+    afterDate = new Date(after);
+    if (Number.isNaN(afterDate.getTime())) {
+      return NextResponse.json({ error: "Invalid after timestamp" }, { status: 400 });
+    }
+  }
+
   const messages = await prisma.message.findMany({
     where: {
       conversationId,
-      ...(after && { createdAt: { gt: new Date(after) } }),
+      ...(afterDate && { createdAt: { gt: afterDate } }),
     },
     orderBy: { createdAt: "asc" },
     include: {

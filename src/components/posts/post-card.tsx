@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { Calendar, Clock } from "lucide-react";
 import { fadeIn, cardHover, cardTap } from "@/lib/motion";
@@ -16,6 +17,7 @@ interface PostCardProps {
 }
 
 export function PostCard({ post }: PostCardProps) {
+  const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const maxVisibleTags = 3;
   const visibleTags = post.tags.slice(0, maxVisibleTags);
@@ -70,7 +72,7 @@ export function PostCard({ post }: PostCardProps) {
             {post.tags.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 {visibleTags.map(({ tag }) => (
-                  <TagPill key={tag.id} name={tag.name} slug={tag.slug} />
+                  <TagPill key={tag.id} name={tag.name} slug={tag.slug} asLink={false} />
                 ))}
                 {extraTagCount > 0 && (
                   <span className="text-xs text-muted-foreground">
@@ -89,13 +91,13 @@ export function PostCard({ post }: PostCardProps) {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  window.location.href = `/profile/${post.author.username}`;
+                  router.push(`/profile/${post.author.username}`);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
                     e.stopPropagation();
-                    window.location.href = `/profile/${post.author.username}`;
+                    router.push(`/profile/${post.author.username}`);
                   }
                 }}
               >

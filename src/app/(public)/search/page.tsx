@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_AUTHOR_SELECT, publishedPostWhere } from "@/lib/posts";
 import { Container } from "@/components/layout/container";
 import { SearchBar } from "@/components/search/search-bar";
 import { PostGrid } from "@/components/posts/post-grid";
@@ -24,15 +25,20 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   if (q) {
     posts = (await prisma.post.findMany({
       where: {
-        status: "PUBLISHED",
-        OR: [
-          { title: { contains: q, mode: "insensitive" } },
-          { animeTitle: { contains: q, mode: "insensitive" } },
-          { excerpt: { contains: q, mode: "insensitive" } },
+        AND: [
+          publishedPostWhere(),
+          {
+            OR: [
+              { title: { contains: q, mode: "insensitive" } },
+              { animeTitle: { contains: q, mode: "insensitive" } },
+              { mangaTitle: { contains: q, mode: "insensitive" } },
+              { excerpt: { contains: q, mode: "insensitive" } },
+            ],
+          },
         ],
       },
       include: {
-        author: true,
+        author: { select: PUBLIC_AUTHOR_SELECT },
         tags: { include: { tag: true } },
         categories: { include: { category: true } },
       },

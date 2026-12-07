@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export function UpdateProfileForm({
   currentUsername,
   currentBio,
 }: UpdateProfileFormProps) {
+  const { update } = useSession();
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState(currentName);
   const [email, setEmail] = useState(currentEmail);
@@ -39,7 +41,8 @@ export function UpdateProfileForm({
       formData.set("email", email);
       formData.set("username", username);
       formData.set("bio", bio);
-      await updateProfile(formData);
+      const result = await updateProfile(formData);
+      await update(result.user);
       toast.success("Profile updated!");
     } catch (err) {
       toast.error(

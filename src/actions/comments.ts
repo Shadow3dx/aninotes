@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth-helpers";
+import { isPostPubliclyVisible } from "@/lib/posts";
 import { createNotification } from "@/lib/notifications";
 import { z } from "zod";
 
@@ -21,12 +23,12 @@ export async function addComment(formData: FormData) {
     parentId: formData.get("parentId") || undefined,
   });
 
-  // Verify post exists and is published
+  // Verify post exists and is publicly visible
   const post = await prisma.post.findUnique({
     where: { id: data.postId },
-    select: { slug: true, status: true, authorId: true, title: true },
+    select: { slug: true, status: true, publishAt: true, authorId: true, title: true },
   });
-  if (!post || post.status !== "PUBLISHED") {
+  if (!post || !isPostPubliclyVisible(post)) {
     throw new Error("Post not found");
   }
 
@@ -70,14 +72,31 @@ export async function addComment(formData: FormData) {
 }
 
 export async function deleteComment(commentId: string) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  const session = await requireAuth();
 
-  const comment = await prisma.comment.findUnique({
-    where: { id: commentId },
-    include: { post: { select: { slug: true } } },
-  });
+  const [currentUser, comment] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.user!.id },
+      select: { role: true },
+    }),
+    prisma.comment.findUnique({
+      where: { id: commentId },
+      select: {
+        id: true,
+        userId: true,
+        post: { select: { slug: true } },
+      },
+    }),
+  ]);
+
   if (!comment) throw new Error("Comment not found");
+
+  const isStaff = !!currentUser && ["ADMIN", "EDITOR"].includes(currentUser.role);
+  const isOwner = comment.userId !== null && comment.userId === session.user!.id;
+
+  if (!isStaff && !isOwner) {
+    throw new Error("Forbidden");
+  }
 
   await prisma.comment.delete({ where: { id: commentId } });
 

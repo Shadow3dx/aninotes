@@ -9,9 +9,10 @@ import { sendMessage } from "@/actions/messages";
 
 interface MessageInputProps {
   recipientId: string;
+  onSent?: () => void | Promise<void>;
 }
 
-export function MessageInput({ recipientId }: MessageInputProps) {
+export function MessageInput({ recipientId, onSent }: MessageInputProps) {
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -26,6 +27,7 @@ export function MessageInput({ recipientId }: MessageInputProps) {
       formData.set("body", body.trim());
       await sendMessage(formData);
       setBody("");
+      await onSent?.();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to send");
     } finally {

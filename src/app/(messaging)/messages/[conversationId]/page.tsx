@@ -24,7 +24,13 @@ export async function generateMetadata({ params }: ConversationPageProps) {
     },
   });
 
-  if (!conversation) return { title: "Messages" };
+  if (
+    !conversation ||
+    (conversation.participant1Id !== session.user.id &&
+      conversation.participant2Id !== session.user.id)
+  ) {
+    return { title: "Messages" };
+  }
 
   const otherUser =
     conversation.participant1Id === session.user.id

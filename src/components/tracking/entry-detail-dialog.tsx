@@ -1,6 +1,7 @@
 "use client";
 
 import type { AnimeEntry, MangaEntry } from "@prisma/client";
+import type { PublicMediaEntry } from "@/types";
 import { Film, BookOpen, Star, Tv, Hash, Clock, BarChart3 } from "lucide-react";
 import {
   Dialog,
@@ -11,7 +12,7 @@ import {
 import { StatusBadge } from "./status-badge";
 
 interface EntryDetailDialogProps {
-  entry: AnimeEntry | MangaEntry | null;
+  entry: AnimeEntry | MangaEntry | PublicMediaEntry | null;
   type: "anime" | "manga";
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -26,18 +27,36 @@ export function EntryDetailDialog({
   if (!entry) return null;
 
   const isAnime = type === "anime";
-  const animeEntry = isAnime ? (entry as AnimeEntry) : null;
-  const mangaEntry = !isAnime ? (entry as MangaEntry) : null;
+  const isPersonalEntry = "status" in entry;
+  const animeEntry = isAnime ? (entry as AnimeEntry | PublicMediaEntry) : null;
+  const mangaEntry = !isAnime ? (entry as MangaEntry | PublicMediaEntry) : null;
 
-  const progress = isAnime
-    ? `${animeEntry!.episodesWatched}${animeEntry!.totalEpisodes ? ` / ${animeEntry!.totalEpisodes}` : ""} episodes`
-    : `${mangaEntry!.chaptersRead}${mangaEntry!.totalChapters ? ` / ${mangaEntry!.totalChapters}` : ""} chapters`;
+  const personalAnime = isPersonalEntry && isAnime ? (entry as AnimeEntry) : null;
+  const personalManga = isPersonalEntry && !isAnime ? (entry as MangaEntry) : null;
 
-  const volumeInfo = mangaEntry?.volumesRead
-    ? `${mangaEntry.volumesRead}${mangaEntry.totalVolumes ? ` / ${mangaEntry.totalVolumes}` : ""} volumes`
+  const progress = personalAnime
+    ? `${personalAnime.episodesWatched}${personalAnime.totalEpisodes ? ` / ${personalAnime.totalEpisodes}` : ""} episodes`
+    : personalManga
+      ? `${personalManga.chaptersRead}${personalManga.totalChapters ? ` / ${personalManga.totalChapters}` : ""} chapters`
+      : null;
+
+  const volumeInfo = personalManga?.volumesRead
+    ? `${personalManga.volumesRead}${personalManga.totalVolumes ? ` / ${personalManga.totalVolumes}` : ""} volumes`
+    : null;
+
+  const totalCountInfo = !isPersonalEntry
+    ? isAnime
+      ? animeEntry?.totalEpisodes
+        ? `${animeEntry.totalEpisodes} episodes`
+        : null
+      : mangaEntry?.totalChapters
+        ? `${mangaEntry.totalChapters} chapters`
+        : null
     : null;
 
   const statusText = isAnime ? animeEntry!.airingStatus : mangaEntry!.publishingStatus;
+  const personalScore = isPersonalEntry ? (entry as AnimeEntry | MangaEntry).score : null;
+  const personalNotes = isPersonalEntry ? (entry as AnimeEntry | MangaEntry).notes : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -71,16 +90,18 @@ export function EntryDetailDialog({
 
           {/* Details */}
           <div className="space-y-3">
-            {/* Status & Score badges */}
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={entry.status} />
-              {entry.score && (
-                <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                  <Star className="h-3 w-3" />
-                  {entry.score}/10
-                </span>
-              )}
-            </div>
+            {/* Status & Score badges (personal entries only) */}
+            {isPersonalEntry && (
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={(entry as AnimeEntry | MangaEntry).status} />
+                {personalScore && (
+                  <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                    <Star className="h-3 w-3" />
+                    {personalScore}/10
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Info grid */}
             <div className="space-y-2 text-sm">
@@ -91,10 +112,19 @@ export function EntryDetailDialog({
                 </div>
               )}
 
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Hash className="h-3.5 w-3.5" />
-                <span>Progress: <span className="text-foreground">{progress}</span></span>
-              </div>
+              {progress && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Hash className="h-3.5 w-3.5" />
+                  <span>Progress: <span className="text-foreground">{progress}</span></span>
+                </div>
+              )}
+
+              {totalCountInfo && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Hash className="h-3.5 w-3.5" />
+                  <span>Length: <span className="text-foreground">{totalCountInfo}</span></span>
+                </div>
+              )}
 
               {volumeInfo && (
                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -130,13 +160,13 @@ export function EntryDetailDialog({
               </div>
             )}
 
-            {/* Notes */}
-            {entry.notes && (
+            {/* Notes (personal entries only) */}
+            {personalNotes && (
               <div>
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Your Notes
                 </p>
-                <p className="text-sm text-muted-foreground">{entry.notes}</p>
+                <p className="text-sm text-muted-foreground">{personalNotes}</p>
               </div>
             )}
           </div>

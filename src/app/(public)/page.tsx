@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_AUTHOR_SELECT, publishedPostWhere } from "@/lib/posts";
+import type { Prisma } from "@prisma/client";
 import { Container } from "@/components/layout/container";
 import { PostGrid } from "@/components/posts/post-grid";
 import { FeaturedPost } from "@/components/posts/featured-post";
@@ -14,31 +16,21 @@ interface HomePageProps {
 
 export default async function HomePage({ searchParams }: HomePageProps) {
   const params = await searchParams;
-  const page = Math.max(1, parseInt(params.page ?? "1", 10));
+  const parsedPage = Number.parseInt(params.page ?? "1", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
   const activeTag = params.tag;
 
   // Build where clause
-  const where: Record<string, unknown> = {
-    OR: [
-      { status: "PUBLISHED" },
-      {
-        status: "SCHEDULED",
-        publishAt: { lte: new Date() },
-      },
-    ],
+  const where: Prisma.PostWhereInput = {
+    ...publishedPostWhere(),
+    ...(activeTag ? { tags: { some: { tag: { slug: activeTag } } } } : {}),
   };
-
-  if (activeTag) {
-    where.tags = {
-      some: { tag: { slug: activeTag } },
-    };
-  }
 
   const [posts, totalCount, tags] = await Promise.all([
     prisma.post.findMany({
       where,
       include: {
-        author: true,
+        author: { select: PUBLIC_AUTHOR_SELECT },
         tags: { include: { tag: true } },
         categories: { include: { category: true } },
       },

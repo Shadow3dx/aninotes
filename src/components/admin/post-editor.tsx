@@ -54,6 +54,14 @@ export function PostEditor({ post, allTags, allCategories }: PostEditorProps) {
   );
   const [rating, setRating] = useState(post?.rating?.toString() ?? "7");
   const [status, setStatus] = useState(post?.status ?? "DRAFT");
+  const [publishAt, setPublishAt] = useState(() => {
+    if (!post?.publishAt) return "";
+    const d = new Date(post.publishAt);
+    if (Number.isNaN(d.getTime())) return "";
+    const offset = d.getTimezoneOffset();
+    const local = new Date(d.getTime() - offset * 60000);
+    return local.toISOString().slice(0, 16);
+  });
   const [selectedTags, setSelectedTags] = useState<string[]>(
     post?.tags.map((t) => t.tagId) ?? []
   );
@@ -102,6 +110,11 @@ export function PostEditor({ post, allTags, allCategories }: PostEditorProps) {
       formData.set("chapterNumber", chapterNumber);
       formData.set("rating", rating);
       formData.set("status", status);
+      if (status === "SCHEDULED" && publishAt) {
+        formData.set("publishAt", new Date(publishAt).toISOString());
+      } else {
+        formData.set("publishAt", "");
+      }
       for (const tagId of selectedTags) {
         formData.append("tagIds", tagId);
       }
@@ -409,25 +422,43 @@ export function PostEditor({ post, allTags, allCategories }: PostEditorProps) {
         </div>
       </div>
 
-      {/* Status */}
-      <div className="w-48 space-y-2">
-        <Label>Status</Label>
-        <Select
-          value={status}
-          onValueChange={(v) => {
-            setStatus(v);
-            markDirty();
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="DRAFT">Draft</SelectItem>
-            <SelectItem value="PUBLISHED">Published</SelectItem>
-            <SelectItem value="SCHEDULED">Scheduled</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Status & Schedule */}
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="w-48 space-y-2">
+          <Label>Status</Label>
+          <Select
+            value={status}
+            onValueChange={(v) => {
+              setStatus(v);
+              markDirty();
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="DRAFT">Draft</SelectItem>
+              <SelectItem value="PUBLISHED">Published</SelectItem>
+              <SelectItem value="SCHEDULED">Scheduled</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {status === "SCHEDULED" && (
+          <div className="space-y-2">
+            <Label htmlFor="publishAt">Publish At</Label>
+            <Input
+              id="publishAt"
+              type="datetime-local"
+              value={publishAt}
+              onChange={(e) => {
+                setPublishAt(e.target.value);
+                markDirty();
+              }}
+              required
+            />
+          </div>
+        )}
       </div>
 
       {/* Markdown Editor */}

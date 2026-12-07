@@ -1,5 +1,5 @@
-import type { AnimeEntry, MangaEntry } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import type { PublicMediaEntry } from "@/types";
 
 export interface Recommendation {
   title: string;
@@ -7,24 +7,45 @@ export interface Recommendation {
   mediaType: "anime" | "manga";
   reason: string;
   malId: number;
-  entry: AnimeEntry | MangaEntry | null;
+  entry: PublicMediaEntry | null;
 }
 
-// Fetch full representative entries for the detail dialog
-async function fetchFullAnimeEntries(malIds: number[]): Promise<Map<number, AnimeEntry>> {
+// Fetch catalog-only metadata for the detail dialog (never expose another user's private fields)
+async function fetchFullAnimeEntries(malIds: number[]): Promise<Map<number, PublicMediaEntry>> {
   if (malIds.length === 0) return new Map();
   const entries = await prisma.animeEntry.findMany({
     where: { malId: { in: malIds } },
     distinct: ["malId"],
+    select: {
+      malId: true,
+      title: true,
+      imageUrl: true,
+      synopsis: true,
+      totalEpisodes: true,
+      mediaType: true,
+      airingStatus: true,
+      malScore: true,
+    },
   });
   return new Map(entries.map((e) => [e.malId, e]));
 }
 
-async function fetchFullMangaEntries(malIds: number[]): Promise<Map<number, MangaEntry>> {
+async function fetchFullMangaEntries(malIds: number[]): Promise<Map<number, PublicMediaEntry>> {
   if (malIds.length === 0) return new Map();
   const entries = await prisma.mangaEntry.findMany({
     where: { malId: { in: malIds } },
     distinct: ["malId"],
+    select: {
+      malId: true,
+      title: true,
+      imageUrl: true,
+      synopsis: true,
+      totalChapters: true,
+      totalVolumes: true,
+      mediaType: true,
+      publishingStatus: true,
+      malScore: true,
+    },
   });
   return new Map(entries.map((e) => [e.malId, e]));
 }

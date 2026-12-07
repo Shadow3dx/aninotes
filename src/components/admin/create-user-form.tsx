@@ -1,16 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createUser } from "@/actions/account";
 
 export function CreateUserForm() {
+  const router = useRouter();
   const [saving, setSaving] = useState(false);
+  const [role, setRole] = useState("EDITOR");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -18,9 +28,12 @@ export function CreateUserForm() {
 
     try {
       const formData = new FormData(e.currentTarget);
+      formData.set("role", role);
       await createUser(formData);
       toast.success("User created!");
       e.currentTarget.reset();
+      setRole("EDITOR");
+      router.refresh();
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to create user"
@@ -84,6 +97,19 @@ export function CreateUserForm() {
             <p className="text-xs text-muted-foreground">
               Minimum 8 characters
             </p>
+          </div>
+          <div className="space-y-2">
+            <Label>Role</Label>
+            <Select value={role} onValueChange={setRole}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="READER">Reader</SelectItem>
+                <SelectItem value="EDITOR">Editor</SelectItem>
+                <SelectItem value="ADMIN">Admin</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <Button type="submit" disabled={saving}>
             {saving ? "Creating..." : "Create User"}

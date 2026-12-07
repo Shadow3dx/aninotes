@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_AUTHOR_SELECT, publishedPostWhere } from "@/lib/posts";
 import { PostCard } from "./post-card";
 import type { PostWithRelations } from "@/types";
 
@@ -15,14 +16,18 @@ export async function RelatedPosts({
 
   const relatedPosts = await prisma.post.findMany({
     where: {
-      id: { not: currentPostId },
-      status: "PUBLISHED",
-      tags: {
-        some: { tagId: { in: tagIds } },
-      },
+      AND: [
+        publishedPostWhere(),
+        {
+          id: { not: currentPostId },
+          tags: {
+            some: { tagId: { in: tagIds } },
+          },
+        },
+      ],
     },
     include: {
-      author: true,
+      author: { select: PUBLIC_AUTHOR_SELECT },
       tags: { include: { tag: true } },
       categories: { include: { category: true } },
     },

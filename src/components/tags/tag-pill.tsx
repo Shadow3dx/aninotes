@@ -1,21 +1,53 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 
 interface TagPillProps {
   name: string;
   slug: string;
   active?: boolean;
+  asLink?: boolean;
 }
 
-export function TagPill({ name, slug, active }: TagPillProps) {
-  return (
-    <Link href={`/tags/${slug}`}>
-      <Badge
-        variant={active ? "default" : "secondary"}
-        className="cursor-pointer transition-colors hover:bg-primary/20 hover:text-primary"
-      >
-        {name}
-      </Badge>
-    </Link>
+export function TagPill({ name, slug, active, asLink = true }: TagPillProps) {
+  const router = useRouter();
+
+  const badge = (
+    <Badge
+      variant={active ? "default" : "secondary"}
+      className="cursor-pointer transition-colors hover:bg-primary/20 hover:text-primary"
+      onClick={
+        asLink
+          ? undefined
+          : (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              router.push(`/tags/${slug}`);
+            }
+      }
+      onKeyDown={
+        asLink
+          ? undefined
+          : (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                router.push(`/tags/${slug}`);
+              }
+            }
+      }
+      role={asLink ? undefined : "link"}
+      tabIndex={asLink ? undefined : 0}
+    >
+      {name}
+    </Badge>
   );
+
+  if (!asLink) {
+    return badge;
+  }
+
+  return <Link href={`/tags/${slug}`}>{badge}</Link>;
 }

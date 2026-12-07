@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Film, BookOpen, Users } from "lucide-react";
-import type { AnimeEntry, MangaEntry } from "@prisma/client";
+import type { PublicMediaEntry } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EntryDetailDialog } from "@/components/tracking/entry-detail-dialog";
 
@@ -10,7 +10,7 @@ interface PopularTitle {
   title: string;
   imageUrl: string | null;
   count: number;
-  entry: AnimeEntry | MangaEntry | null;
+  entry: PublicMediaEntry | null;
 }
 
 interface PopularTitlesProps {
@@ -20,7 +20,7 @@ interface PopularTitlesProps {
 }
 
 export function PopularTitles({ title, mediaType, entries }: PopularTitlesProps) {
-  const [selectedEntry, setSelectedEntry] = useState<AnimeEntry | MangaEntry | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<PublicMediaEntry | null>(null);
 
   if (entries.length === 0) return null;
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_AUTHOR_SELECT } from "@/lib/posts";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -18,7 +19,7 @@ import { PostActions } from "@/components/admin/post-actions";
 export default async function AdminPostsPage() {
   const posts = await prisma.post.findMany({
     orderBy: { updatedAt: "desc" },
-    include: { author: true },
+    include: { author: { select: PUBLIC_AUTHOR_SELECT } },
   });
 
   return (

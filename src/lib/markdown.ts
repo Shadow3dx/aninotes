@@ -4,6 +4,24 @@ export interface TocHeading {
   level: number;
 }
 
+export function slugifyHeading(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-");
+}
+
+function stripInlineMarkdown(text: string): string {
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/(\*\*|__)(.*?)\1/g, "$2")
+    .replace(/(\*|_)(.*?)\1/g, "$2")
+    .replace(/~~(.*?)~~/g, "$1")
+    .trim();
+}
+
 export function extractHeadings(markdown: string): TocHeading[] {
   const headingRegex = /^(#{2,3})\s+(.+)$/gm;
   const headings: TocHeading[] = [];
@@ -11,11 +29,8 @@ export function extractHeadings(markdown: string): TocHeading[] {
 
   while ((match = headingRegex.exec(markdown)) !== null) {
     const level = match[1].length;
-    const text = match[2].trim();
-    const id = text
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-");
+    const text = stripInlineMarkdown(match[2]);
+    const id = slugifyHeading(text);
     headings.push({ id, text, level });
   }
 

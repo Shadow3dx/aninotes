@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { Calendar, Clock } from "lucide-react";
 import { fadeInUp } from "@/lib/motion";
@@ -16,6 +17,7 @@ interface FeaturedPostProps {
 }
 
 export function FeaturedPost({ post }: FeaturedPostProps) {
+  const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
 
   return (
@@ -76,7 +78,7 @@ export function FeaturedPost({ post }: FeaturedPostProps) {
               {post.tags.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {post.tags.map(({ tag }) => (
-                    <TagPill key={tag.id} name={tag.name} slug={tag.slug} />
+                    <TagPill key={tag.id} name={tag.name} slug={tag.slug} asLink={false} />
                   ))}
                 </div>
               )}
@@ -90,13 +92,13 @@ export function FeaturedPost({ post }: FeaturedPostProps) {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    window.location.href = `/profile/${post.author.username}`;
+                    router.push(`/profile/${post.author.username}`);
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       e.stopPropagation();
-                      window.location.href = `/profile/${post.author.username}`;
+                      router.push(`/profile/${post.author.username}`);
                     }
                   }}
                 >
