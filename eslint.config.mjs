@@ -3,7 +3,14 @@ import nextTs from "eslint-config-next/typescript";
 
 const eslintConfig = [
   {
-    ignores: [".next/**", "node_modules/**", "playwright-report/**", "test-results/**"],
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "playwright-report/**",
+      "test-results/**",
+      "android/**",
+      "mobile-web/**",
+    ],
   },
   ...nextVitals,
   ...nextTs,

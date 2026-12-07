@@ -1,0 +1,9 @@
+{
+  "name": "AniNotes",
+  "short_name": "AniNotes",
+  "description": "Personal anime & manga episode reviews and list tracker.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#130d10",
+  "theme_color": "#e11d48"
+}

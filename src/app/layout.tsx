@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Plus_Jakarta_Sans, Noto_Sans_JP } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
@@ -27,7 +27,18 @@ const notoSansJP = Noto_Sans_JP({
   weight: ["400", "500", "700"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#130d10" },
+    { media: "(prefers-color-scheme: light)", color: "#faf7f2" },
+  ],
+};
+
 export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
   title: {
     default: "AniNotes - Anime Episode Reviews",
     template: "%s | AniNotes",

@@ -105,6 +105,8 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
     /* Subtle radial glow from rose accent in top-right corner */
     background-image: radial-gradient(
       ellipse 80% 50% at 100% 0%,
@@ -213,4 +215,8 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
 }
