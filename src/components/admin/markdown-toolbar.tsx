@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   Bold,
   Italic,
@@ -12,6 +13,9 @@ import {
   Code,
   Link2,
   Image,
+  ImagePlus,
+  Upload,
+  Loader2,
   Minus,
   Strikethrough,
   AlignCenter,
@@ -31,6 +35,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
+import { uploadPostImage, altFromFilename } from "@/lib/upload-image";
 import { cn } from "@/lib/utils";
 
 interface MarkdownToolbarProps {
@@ -47,7 +52,7 @@ type InsertAction = {
   placeholder?: string;
 };
 
-const actions: (InsertAction | "separator" | "image")[] = [
+const actions: (InsertAction | "separator" | "image" | "upload-image")[] = [
   { label: "Bold", icon: Bold, prefix: "**", suffix: "**", placeholder: "bold text" },
   { label: "Italic", icon: Italic, prefix: "*", suffix: "*", placeholder: "italic text" },
   { label: "Strikethrough", icon: Strikethrough, prefix: "~~", suffix: "~~", placeholder: "strikethrough" },
@@ -62,6 +67,7 @@ const actions: (InsertAction | "separator" | "image")[] = [
   { label: "Code", icon: Code, prefix: "`", suffix: "`", placeholder: "code" },
   { label: "Link", icon: Link2, prefix: "[", suffix: "](url)", placeholder: "link text" },
   "image",
+  "upload-image",
   "separator",
   { label: "Center", icon: AlignCenter, prefix: '<div style="text-align: center">\n', suffix: "\n</div>", block: true, placeholder: "centered content" },
   { label: "Horizontal Rule", icon: Minus, prefix: "\n---\n", block: true, placeholder: "" },
@@ -75,12 +81,16 @@ const sizePresets = [
 ];
 
 export function MarkdownToolbar({ textareaRef, onUpdate }: MarkdownToolbarProps) {
+  const quickFileInputRef = useRef<HTMLInputElement>(null);
+  const popoverFileInputRef = useRef<HTMLInputElement>(null);
   const [imageOpen, setImageOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [imageAlt, setImageAlt] = useState("");
   const [imageSize, setImageSize] = useState("100%");
   const [customSize, setCustomSize] = useState("");
   const [imageCenter, setImageCenter] = useState(false);
+  const [uploadingQuick, setUploadingQuick] = useState(false);
+  const [uploadingPopover, setUploadingPopover] = useState(false);
 
   function insertMarkdown(action: InsertAction) {
     const textarea = textareaRef.current;
@@ -170,6 +180,62 @@ export function MarkdownToolbar({ textareaRef, onUpdate }: MarkdownToolbarProps)
     });
   }
 
+  async function handleQuickGalleryUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingQuick(true);
+    try {
+      const { url } = await uploadPostImage(file);
+      const alt = altFromFilename(file.name);
+      const textarea = textareaRef.current;
+
+      if (textarea) {
+        const start = textarea.selectionStart;
+        const text = textarea.value;
+        const beforeCursor = text.slice(0, start);
+        const needsNewline = beforeCursor.length > 0 && !beforeCursor.endsWith("\n");
+        const prefix = needsNewline ? "\n" : "";
+        const insertion = `${prefix}![${alt}](${url})`;
+        const newText = text.slice(0, start) + insertion + text.slice(start);
+        onUpdate(newText);
+
+        requestAnimationFrame(() => {
+          textarea.focus();
+          textarea.selectionStart = start + insertion.length;
+          textarea.selectionEnd = start + insertion.length;
+        });
+      }
+
+      toast.success("Image uploaded and inserted!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to upload image");
+    } finally {
+      setUploadingQuick(false);
+    }
+  }
+
+  async function handlePopoverGalleryUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingPopover(true);
+    try {
+      const { url } = await uploadPostImage(file);
+      setImageUrl(url);
+      if (!imageAlt.trim()) {
+        setImageAlt(altFromFilename(file.name));
+      }
+      toast.success("Image uploaded!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to upload image");
+    } finally {
+      setUploadingPopover(false);
+    }
+  }
+
   return (
     <TooltipProvider delayDuration={300}>
       <div className="flex flex-wrap items-center gap-0.5 rounded-t-lg border border-b-0 bg-muted/50 p-1.5">
@@ -198,9 +264,48 @@ export function MarkdownToolbar({ textareaRef, onUpdate }: MarkdownToolbarProps)
                     Image
                   </TooltipContent>
                 </Tooltip>
-                <PopoverContent className="w-80" align="start">
+                <PopoverContent className="w-[min(20rem,calc(100vw-2rem))]" align="start">
                   <div className="space-y-3">
                     <p className="text-sm font-medium">Insert Image</p>
+
+                    <input
+                      ref={popoverFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handlePopoverGalleryUpload}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadingPopover}
+                      onClick={() => popoverFileInputRef.current?.click()}
+                      className="w-full"
+                    >
+                      {uploadingPopover ? (
+                        <>
+                          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="mr-2 h-3.5 w-3.5" />
+                          Upload from Gallery
+                        </>
+                      )}
+                    </Button>
+
+                    {imageUrl.trim() && (
+                      <div className="relative aspect-video overflow-hidden rounded-md border bg-muted">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={imageUrl}
+                          alt={imageAlt || "Preview"}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
 
                     <div className="space-y-1.5">
                       <Label htmlFor="img-url" className="text-xs">Image URL</Label>
@@ -280,6 +385,33 @@ export function MarkdownToolbar({ textareaRef, onUpdate }: MarkdownToolbarProps)
             );
           }
 
+          if (action === "upload-image") {
+            return (
+              <Tooltip key="upload-image">
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    disabled={uploadingQuick}
+                    aria-label="Upload photo from gallery"
+                    onClick={() => quickFileInputRef.current?.click()}
+                  >
+                    {uploadingQuick ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ImagePlus className="h-3.5 w-3.5" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="text-xs">
+                  Upload photo from gallery
+                </TooltipContent>
+              </Tooltip>
+            );
+          }
+
           return (
             <Tooltip key={action.label}>
               <TooltipTrigger asChild>
@@ -300,6 +432,13 @@ export function MarkdownToolbar({ textareaRef, onUpdate }: MarkdownToolbarProps)
           );
         })}
       </div>
+      <input
+        ref={quickFileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleQuickGalleryUpload}
+      />
     </TooltipProvider>
   );
 }

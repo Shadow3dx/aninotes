@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { Save, Tv, BookOpen } from "lucide-react";
+import { Save, Tv, BookOpen, Upload, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createPost, updatePost } from "@/actions/posts";
 
 import { MarkdownToolbar } from "@/components/admin/markdown-toolbar";
+import { uploadPostImage } from "@/lib/upload-image";
 import { slugify } from "@/lib/utils";
 import type { Post, Tag, Category } from "@prisma/client";
 
@@ -36,7 +37,9 @@ interface PostEditorProps {
 export function PostEditor({ post, allTags, allCategories }: PostEditorProps) {
   const router = useRouter();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const coverFileInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [title, setTitle] = useState(post?.title ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
@@ -89,6 +92,26 @@ export function PostEditor({ post, allTags, allCategories }: PostEditorProps) {
 
   function markDirty() {
     if (!dirty) setDirty(true);
+  }
+
+  async function handleCoverFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadingCover(true);
+    try {
+      const { url } = await uploadPostImage(file);
+      setCoverImage(url);
+      markDirty();
+      toast.success("Cover image uploaded!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to upload cover image"
+      );
+    } finally {
+      setUploadingCover(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -362,15 +385,44 @@ export function PostEditor({ post, allTags, allCategories }: PostEditorProps) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="coverImage">Cover Image URL</Label>
-          <Input
-            id="coverImage"
-            value={coverImage}
-            onChange={(e) => {
-              setCoverImage(e.target.value);
-              markDirty();
-            }}
-            placeholder="https://example.com/image.jpg"
-          />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              id="coverImage"
+              value={coverImage}
+              onChange={(e) => {
+                setCoverImage(e.target.value);
+                markDirty();
+              }}
+              placeholder="https://example.com/image.jpg"
+              className="flex-1"
+            />
+            <input
+              ref={coverFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleCoverFileChange}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={uploadingCover}
+              onClick={() => coverFileInputRef.current?.click()}
+              className="shrink-0"
+            >
+              {uploadingCover ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <Upload className="mr-2 h-4 w-4" />
+                  Upload from Gallery
+                </>
+              )}
+            </Button>
+          </div>
           {coverImage && (
             <div className="relative mt-2 aspect-video overflow-hidden rounded-lg border">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -379,6 +431,19 @@ export function PostEditor({ post, allTags, allCategories }: PostEditorProps) {
                 alt="Cover preview"
                 className="h-full w-full object-cover"
               />
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                aria-label="Remove cover image"
+                onClick={() => {
+                  setCoverImage("");
+                  markDirty();
+                }}
+                className="absolute right-2 top-2 h-7 w-7 rounded-full bg-background/80 backdrop-blur-sm hover:bg-background"
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
             </div>
           )}
         </div>
