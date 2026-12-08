@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import type { Metadata } from "next";
-import { Calendar, User as UserIcon, Film, BookOpen, Clock } from "lucide-react";
+import { Calendar, User as UserIcon, Film, BookOpen, Clock, Pencil, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { Container } from "@/components/layout/container";
@@ -250,6 +252,22 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
                 <h1 className="font-display text-2xl font-extrabold">{user.name}</h1>
                 <p className="text-sm text-muted-foreground">@{user.username}</p>
               </div>
+              {isProfileOwner && (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Link href="/my-list">
+                    <Button variant="outline" size="sm">
+                      <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                      Manage My List
+                    </Button>
+                  </Link>
+                  <Link href="/my-list/search">
+                    <Button size="sm">
+                      <Plus className="mr-1.5 h-3.5 w-3.5" />
+                      Add Entry
+                    </Button>
+                  </Link>
+                </div>
+              )}
               {isLoggedIn && !isProfileOwner && (
                 <div className="flex items-center gap-2">
                   <FollowButton targetUserId={user.id} initialFollowing={isFollowing} />

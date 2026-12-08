@@ -83,14 +83,20 @@ export function EntryCard({ entry, type, viewMode = "grid" }: EntryCardProps) {
     const hitTotal = total !== null && nextValue >= total;
     try {
       const formData = new FormData();
-      if (isAnime) {
-        formData.set("episodesWatched", String(nextValue));
-        if (hitTotal) formData.set("status", "COMPLETED");
-        await updateAnimeEntry(entry.id, formData);
-      } else {
-        formData.set("chaptersRead", String(nextValue));
-        if (hitTotal) formData.set("status", "COMPLETED");
-        await updateMangaEntry(entry.id, formData);
+      const result = isAnime
+        ? await (async () => {
+            formData.set("episodesWatched", String(nextValue));
+            if (hitTotal) formData.set("status", "COMPLETED");
+            return updateAnimeEntry(entry.id, formData);
+          })()
+        : await (async () => {
+            formData.set("chaptersRead", String(nextValue));
+            if (hitTotal) formData.set("status", "COMPLETED");
+            return updateMangaEntry(entry.id, formData);
+          })();
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
       toast.success(
         hitTotal
@@ -108,10 +114,12 @@ export function EntryCard({ entry, type, viewMode = "grid" }: EntryCardProps) {
   async function handleToggleFavorite() {
     setFavoriting(true);
     try {
-      if (isAnime) {
-        await toggleAnimeFavorite(entry.id);
-      } else {
-        await toggleMangaFavorite(entry.id);
+      const result = isAnime
+        ? await toggleAnimeFavorite(entry.id)
+        : await toggleMangaFavorite(entry.id);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
       toast.success(entry.isFavorite ? "Removed from favorites" : "Added to favorites");
       router.refresh();
@@ -125,10 +133,13 @@ export function EntryCard({ entry, type, viewMode = "grid" }: EntryCardProps) {
   async function handleDelete() {
     setDeleting(true);
     try {
-      if (isAnime) {
-        await deleteAnimeEntry(entry.id);
-      } else {
-        await deleteMangaEntry(entry.id);
+      const result = isAnime
+        ? await deleteAnimeEntry(entry.id)
+        : await deleteMangaEntry(entry.id);
+      if (!result.success) {
+        toast.error(result.error);
+        setDeleting(false);
+        return;
       }
       toast.success("Removed from list");
       router.refresh();
@@ -296,6 +307,21 @@ export function EntryCard({ entry, type, viewMode = "grid" }: EntryCardProps) {
                       </span>
                     )}
 
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      aria-label={`Edit ${entry.title}`}
+                      title={`Edit ${entry.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditOpen(true);
+                      }}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
@@ -308,7 +334,9 @@ export function EntryCard({ entry, type, viewMode = "grid" }: EntryCardProps) {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => setEditOpen(true)}>
+                        <DropdownMenuItem
+                          onSelect={() => setTimeout(() => setEditOpen(true), 0)}
+                        >
                           <Pencil className="mr-2 h-3.5 w-3.5" />
                           Edit entry
                         </DropdownMenuItem>
@@ -325,7 +353,7 @@ export function EntryCard({ entry, type, viewMode = "grid" }: EntryCardProps) {
                           {entry.isFavorite ? "Unfavorite" : "Favorite"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => setDeleteOpen(true)}
+                          onSelect={() => setTimeout(() => setDeleteOpen(true), 0)}
                           className="text-destructive focus:text-destructive"
                         >
                           <Trash2 className="mr-2 h-3.5 w-3.5" />

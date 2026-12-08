@@ -77,3 +77,18 @@ export const mangaEntrySchema = z.object({
   volumesRead: z.coerce.number().int().min(0).default(0),
   notes: z.string().max(2000).optional().default(""),
 });
+
+export const updateAnimeEntrySchema = z.object({
+  status: z.enum(animeStatusValues).optional(),
+  score: optionalScore.optional(),
+  episodesWatched: z.coerce.number().int().min(0).optional(),
+  notes: z.string().max(2000).optional(),
+});
+
+export const updateMangaEntrySchema = z.object({
+  status: z.enum(mangaStatusValues).optional(),
+  score: optionalScore.optional(),
+  chaptersRead: z.coerce.number().int().min(0).optional(),
+  volumesRead: z.coerce.number().int().min(0).optional(),
+  notes: z.string().max(2000).optional(),
+});

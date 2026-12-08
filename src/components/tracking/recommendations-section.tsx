@@ -48,13 +48,14 @@ export function RecommendationsSection({
         formData.set("malScore", String(rec.entry.malScore));
       }
 
+      let result;
       if (rec.mediaType === "anime") {
         formData.set("status", "PLAN_TO_WATCH");
         if (rec.entry?.totalEpisodes != null) {
           formData.set("totalEpisodes", String(rec.entry.totalEpisodes));
         }
         formData.set("airingStatus", rec.entry?.airingStatus ?? "");
-        await addAnimeEntry(formData);
+        result = await addAnimeEntry(formData);
       } else {
         formData.set("status", "PLAN_TO_READ");
         if (rec.entry?.totalChapters != null) {
@@ -64,7 +65,12 @@ export function RecommendationsSection({
           formData.set("totalVolumes", String(rec.entry.totalVolumes));
         }
         formData.set("publishingStatus", rec.entry?.publishingStatus ?? "");
-        await addMangaEntry(formData);
+        result = await addMangaEntry(formData);
+      }
+
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
 
       setAddedKeys((prev) => ({ ...prev, [key]: true }));

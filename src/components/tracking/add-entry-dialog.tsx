@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,10 +43,17 @@ export function AddEntryDialog({
   onOpenChange,
   onAdded,
 }: AddEntryDialogProps) {
-  const [loading, setLoading] = useState(false);
+  const router = useRouter();
   const isAnime = type === "anime";
   const statusLabels = isAnime ? animeStatusLabels : mangaStatusLabels;
   const defaultStatus = isAnime ? "PLAN_TO_WATCH" : "PLAN_TO_READ";
+
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState(defaultStatus);
+
+  useEffect(() => {
+    setStatus(defaultStatus);
+  }, [defaultStatus, item?.mal_id, open]);
 
   if (!item) return null;
 
@@ -57,16 +65,22 @@ export function AddEntryDialog({
     setLoading(true);
 
     const formData = new FormData(e.currentTarget);
+    formData.set("status", status);
 
     try {
-      if (isAnime) {
-        await addAnimeEntry(formData);
-      } else {
-        await addMangaEntry(formData);
+      const result = isAnime
+        ? await addAnimeEntry(formData)
+        : await addMangaEntry(formData);
+
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
+
       toast.success(`Added "${item!.title}" to your list`);
       onOpenChange(false);
       onAdded?.();
+      router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to add");
     } finally {
@@ -76,7 +90,7 @@ export function AddEntryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="line-clamp-2 text-base">
             Add to List
@@ -109,7 +123,11 @@ export function AddEntryDialog({
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form
+          key={`${item.mal_id}-${type}-${open}`}
+          onSubmit={handleSubmit}
+          className="space-y-4"
+        >
           {/* Hidden metadata fields */}
           <input type="hidden" name="malId" value={item.mal_id} />
           <input type="hidden" name="title" value={item.title} />
@@ -133,6 +151,7 @@ export function AddEntryDialog({
             name="malScore"
             value={item.score ?? ""}
           />
+          <input type="hidden" name="status" value={status} />
           {isAnime ? (
             <>
               <input
@@ -168,7 +187,7 @@ export function AddEntryDialog({
 
           <div className="space-y-2">
             <Label>Status</Label>
-            <Select name="status" defaultValue={defaultStatus}>
+            <Select value={status} onValueChange={setStatus}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>

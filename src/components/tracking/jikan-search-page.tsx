@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Search, Star, Plus, Check } from "lucide-react";
+import { Search, Star, Plus, Check, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -28,7 +29,8 @@ export function JikanSearchPage({
   const [resultsState, setResultsState] = useState<{
     key: string;
     items: (JikanAnime | JikanManga)[];
-  }>({ key: "", items: [] });
+    error: string | null;
+  }>({ key: "", items: [], error: null });
   const [selectedItem, setSelectedItem] = useState<
     JikanAnime | JikanManga | null
   >(null);
@@ -44,6 +46,7 @@ export function JikanSearchPage({
       : "";
   const loading = activeKey !== "" && resultsState.key !== activeKey;
   const results = activeKey !== "" && resultsState.key === activeKey ? resultsState.items : [];
+  const searchError = activeKey !== "" && resultsState.key === activeKey ? resultsState.error : null;
 
   useEffect(() => {
     if (!activeKey) {
@@ -55,18 +58,32 @@ export function JikanSearchPage({
     fetch(
       `/api/jikan?q=${encodeURIComponent(debouncedQuery)}&type=${tab}`
     )
-      .then((res) => res.json())
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(data?.error || "Search request failed");
+        }
+        return data;
+      })
       .then((data) => {
         if (!cancelled) {
           setResultsState({
             key: activeKey,
             items: Array.isArray(data) ? data : [],
+            error: null,
           });
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (!cancelled) {
-          setResultsState({ key: activeKey, items: [] });
+          setResultsState({
+            key: activeKey,
+            items: [],
+            error:
+              err instanceof Error
+                ? err.message
+                : "Could not reach anime/manga catalog. Please try again.",
+          });
         }
       });
 
@@ -77,7 +94,7 @@ export function JikanSearchPage({
 
   function handleTabChange(value: string) {
     setTab(value as "anime" | "manga");
-    setResultsState({ key: "", items: [] });
+    setResultsState({ key: "", items: [], error: null });
     setQuery("");
   }
 
@@ -88,7 +105,15 @@ export function JikanSearchPage({
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Search Anime & Manga</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Search Anime & Manga</h1>
+        <Link href="/my-list">
+          <Button variant="outline" size="sm">
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            Back to My List
+          </Button>
+        </Link>
+      </div>
 
       <Tabs value={tab} onValueChange={handleTabChange}>
         <TabsList className="mb-4">
@@ -111,6 +136,7 @@ export function JikanSearchPage({
           <SearchResults
             results={results}
             loading={loading}
+            error={searchError}
             query={debouncedQuery}
             existingIds={existingIds}
             addedIds={addedIds}
@@ -123,6 +149,7 @@ export function JikanSearchPage({
           <SearchResults
             results={results}
             loading={loading}
+            error={searchError}
             query={debouncedQuery}
             existingIds={existingIds}
             addedIds={addedIds}
@@ -150,6 +177,7 @@ export function JikanSearchPage({
 function SearchResults({
   results,
   loading,
+  error,
   query,
   existingIds,
   addedIds,
@@ -158,6 +186,7 @@ function SearchResults({
 }: {
   results: (JikanAnime | JikanManga)[];
   loading: boolean;
+  error: string | null;
   query: string;
   existingIds: number[];
   addedIds: Set<number>;
@@ -188,6 +217,17 @@ function SearchResults({
         <Search className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
         <p className="text-muted-foreground">
           Type at least 2 characters to search
+        </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-sm font-medium text-destructive">{error}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Try editing your search query or switching tabs to retry.
         </p>
       </div>
     );
@@ -275,7 +315,10 @@ function SearchResults({
                     <Button
                       size="sm"
                       className="h-7 text-xs"
-                      onClick={() => onAdd(item)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAdd(item);
+                      }}
                     >
                       <Plus className="mr-1 h-3 w-3" />
                       Add to List
