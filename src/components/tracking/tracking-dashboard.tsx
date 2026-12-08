@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Plus, Search, LayoutGrid, BookImage } from "lucide-react";
+import { Plus, Search, LayoutGrid, BookImage, Sparkles } from "lucide-react";
 import type { AnimeEntry, MangaEntry } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { TrackingStatsBar } from "./tracking-stats-bar";
 import { EntryCard } from "./entry-card";
+import { ForYouSection } from "./for-you-section";
 import { staggerContainer } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { TrackingStats } from "@/types";
@@ -187,6 +188,10 @@ export function TrackingDashboard({
         <TabsList className="mb-6">
           <TabsTrigger value="anime">Anime ({animeEntries.length})</TabsTrigger>
           <TabsTrigger value="manga">Manga ({mangaEntries.length})</TabsTrigger>
+          <TabsTrigger value="for-you" className="gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
+            For You
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="anime" className="space-y-5">
@@ -377,6 +382,10 @@ export function TrackingDashboard({
               )}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="for-you">
+          <ForYouSection />
         </TabsContent>
       </Tabs>
     </div>

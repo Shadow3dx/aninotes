@@ -34,6 +34,7 @@ interface AniListMediaItem {
   chapters: number | null;
   volumes: number | null;
   format: string | null;
+  countryOfOrigin: string | null;
   status: string | null;
   averageScore: number | null;
 }
@@ -65,6 +66,7 @@ async function searchAniList(
           chapters
           volumes
           format
+          countryOfOrigin
           status
           averageScore
         }
@@ -125,6 +127,13 @@ function mapAniListToManga(item: AniListMediaItem): JikanManga | null {
   const malId = item.idMal ?? item.id;
   if (!Number.isInteger(malId) || malId <= 0) return null;
   const imageUrl = item.coverImage?.large || item.coverImage?.medium || "";
+  const typeLabel =
+    item.countryOfOrigin === "KR"
+      ? "Manhwa"
+      : item.countryOfOrigin === "CN"
+        ? "Manhua"
+        : item.format ?? null;
+
   return {
     mal_id: malId,
     title: item.title?.english || item.title?.romaji || "Untitled",
@@ -137,7 +146,7 @@ function mapAniListToManga(item: AniListMediaItem): JikanManga | null {
     synopsis: stripHtml(item.description),
     chapters: item.chapters ?? null,
     volumes: item.volumes ?? null,
-    type: item.format ?? null,
+    type: typeLabel,
     status: item.status ?? null,
     score:
       item.averageScore != null
